@@ -1,23 +1,27 @@
-import NavBar from "./navbar"
-import TopBar from "./Topbar"
+import Navbar from "./navbar"
+import Topbar from "./Topbar"
+import "../Styles/layout.css"
 
-import "../styles/Layout.css"
+function Layout({ children }) {
+  return (
+    <div className="dc-layout">
 
-function Layout ({ Children}){
-    return (
-        <div className ="layout">
-            <navbar />
+      <Navbar />
 
-            <div className = "main-area">
+      <div className="dc-main">
 
-                <Topbar />
-                
-                <main className ="page-content">
-                    {children}
-                </main>
-            </div>
-        </div>
-    )
+        <Topbar />
+
+        <main className="dc-page-content">
+
+          {children}
+
+        </main>
+
+      </div>
+
+    </div>
+  )
 }
 
 export default Layout

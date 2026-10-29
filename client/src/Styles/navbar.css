@@ -1,61 +1,312 @@
-.navbar {
-  width: 240px;
+/* Universal Sidebar */
 
-  height: calc(100vh - 70px);
+.dc-layout > .dc-sidebar {
+  width: 72px;
+  min-width: 72px;
+  max-width: 72px;
+
+  height: 100vh;
 
   position: fixed;
-
-  top: 70px;
+  top: 0;
   left: 0;
 
   display: flex;
   flex-direction: column;
 
-  padding: 24px 16px;
+  padding: 24px 12px;
 
-  background-color: #111827;
-  color: white;
+  background-color: #ffffff;
+  border-right: 1px solid #e5e7eb;
+
+  overflow: hidden;
+
+  transition:
+    width 0.25s ease,
+    min-width 0.25s ease,
+    max-width 0.25s ease;
+
+  z-index: 1000;
 }
 
-.navbar-logo {
-  font-size: 24px;
-  font-weight: bold;
+
+/*Expand Sidebar on Hover*/
+
+.dc-layout > .dc-sidebar:hover {
+  width: 245px;
+  min-width: 245px;
+  max-width: 245px;
+}
+
+
+/* Sidebar Logo */
+
+.dc-sidebar-logo {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 0 8px;
 
   margin-bottom: 35px;
-
-  padding-left: 12px;
 }
 
-.navbar-links {
+.dc-logo-icon {
+  width: 32px;
+  height: 32px;
+
+  min-width: 32px;
+
+  color: #2563eb;
+}
+
+.dc-logo-text {
+  font-size: 23px;
+  font-weight: 700;
+
+  color: #111827;
+
+  white-space: nowrap;
+
+  opacity: 0;
+  visibility: hidden;
+
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease;
+}
+
+.dc-sidebar:hover .dc-logo-text {
+  opacity: 1;
+  visibility: visible;
+}
+
+
+/* Navigation */
+
+.dc-nav-menu {
   display: flex;
   flex-direction: column;
 
-  gap: 8px;
+  gap: 6px;
 }
 
-.navbar-links a,
-.navbar-bottom a {
-  padding: 12px 14px;
+.dc-nav-item {
+  width: 100%;
 
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 11px 13px;
+
+  border: none;
+  border-radius: 9px;
+
+  background-color: transparent;
+
+  color: #64748b;
+
+  font-size: 14px;
+  text-align: left;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.dc-nav-item:hover {
+  background-color: #eff6ff;
+
+  color: #2563eb;
+}
+
+.dc-nav-item.active {
+  background-color: #eaf2ff;
+
+  color: #2563eb;
+
+  font-weight: 600;
+}
+
+
+/* Navigation Icons */
+
+.dc-nav-icon {
+  width: 22px;
+  min-width: 22px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 17px;
+}
+
+
+/* Navigation Text */
+
+.dc-nav-item span:not(.dc-nav-icon) {
+  opacity: 0;
+  visibility: hidden;
+
+  white-space: nowrap;
+
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease;
+}
+
+.dc-sidebar:hover .dc-nav-item span:not(.dc-nav-icon) {
+  opacity: 1;
+  visibility: visible;
+}
+
+
+/* Sidebar footer */
+
+.dc-sidebar-footer {
+  margin-top: auto;
+}
+
+
+/* premium card */
+
+.dc-unlock-card {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 12px;
+
+  margin-bottom: 16px;
+
+  border-radius: 10px;
+
+  background-color: #f8fafc;
+}
+
+.dc-unlock-icon {
+  min-width: 22px;
+
+  font-size: 19px;
+}
+
+.dc-unlock-info {
+  flex: 1;
+
+  opacity: 0;
+  visibility: hidden;
+
+  white-space: nowrap;
+
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease;
+}
+
+.dc-unlock-info h4 {
+  margin: 0 0 2px;
+
+  font-size: 13px;
+
+  color: #1e293b;
+}
+
+.dc-unlock-info p {
+  margin: 0;
+
+  color: #94a3b8;
+
+  font-size: 10px;
+}
+
+.dc-arrow {
+  color: #94a3b8;
+
+  opacity: 0;
+  visibility: hidden;
+
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease;
+}
+
+.dc-sidebar:hover .dc-unlock-info,
+.dc-sidebar:hover .dc-arrow {
+  opacity: 1;
+  visibility: visible;
+}
+
+
+/* Bottom Links */
+
+.dc-bottom-links {
+  border-top: 1px solid #e5e7eb;
+
+  padding-top: 12px;
+}
+
+.dc-bottom-link {
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 10px 12px;
+
+  border: none;
   border-radius: 8px;
 
-  color: #d1d5db;
+  background-color: transparent;
 
-  text-decoration: none;
+  color: #64748b;
+
+  font-size: 14px;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
-.navbar-links a:hover,
-.navbar-bottom a:hover {
-  background-color: #1f2937;
+.dc-bottom-link:hover {
+  background-color: #f1f5f9;
 
-  color: white;
+  color: #2563eb;
 }
 
-.navbar-bottom {
-  margin-top: auto;
+.dc-bottom-link span:last-child {
+  opacity: 0;
+  visibility: hidden;
 
-  display: flex;
-  flex-direction: column;
+  white-space: nowrap;
 
-  gap: 8px;
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease;
+}
+
+.dc-sidebar:hover .dc-bottom-link span:last-child {
+  opacity: 1;
+  visibility: visible;
+}
+
+
+/* Responsive */
+
+@media (max-width: 700px) {
+
+  .dc-layout > .dc-sidebar {
+    display: none;
+  }
+
 }
