@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { useLocation } from "react-router-dom"
+import { useLocation, useSearchParams } from "react-router-dom"
 import { authFetch, getTokenPayload } from "../auth.js"
 import { checkPhotoFile, limitedPhoto, uploadPostPhoto } from "../cloudinary.js"
 import { VehiclePhoto } from "../VehiclePhoto.jsx"
@@ -40,6 +40,23 @@ const formatRelativeAge = (timestamp, now) => {
 }
 
 const engagementCount = (post) => Number(post.like_count ?? 0) + Number(post.comment_count ?? 0)
+
+const matchesCommunityQuery = (post, query) => {
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (tokens.length === 0) return true
+  const haystack = [
+    post.body,
+    post.topic,
+    post.username,
+    post.vehicle_year,
+    post.vehicle_make,
+    post.vehicle_model,
+  ]
+    .filter((value) => value !== null && value !== undefined)
+    .join(" ")
+    .toLowerCase()
+  return tokens.every((token) => haystack.includes(token))
+}
 
 function PostComments({ postId, now, onCountChange }) {
 
@@ -245,6 +262,7 @@ function PostComments({ postId, now, onCountChange }) {
 function Community() {
 
   const { state } = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState(state?.tab === "trending" ? "trending" : "for-you")
 
   const [posts, setPosts] = useState([])
@@ -254,8 +272,35 @@ function Community() {
 
   const refreshTrending = () => setTrendingRevision((revision) => revision + 1)
   const [vehicles, setVehicles] = useState([])
-  // Topic the feed is filtered to ("" = all posts)
-  const [activeTopic, setActiveTopic] = useState("")
+  // Topic, search query, and highlighted post are URL-backed so Topbar search works across pages
+  const activeTopic = searchParams.get("topic") || ""
+  const searchQuery = searchParams.get("q") || ""
+  const highlightedPostId = searchParams.get("post") || ""
+
+  const setActiveTopic = (topic) => {
+    const next = new URLSearchParams(searchParams)
+    if (topic) next.set("topic", topic)
+    else next.delete("topic")
+    next.delete("post")
+    setSearchParams(next)
+  }
+
+  const clearSearch = () => {
+    const next = new URLSearchParams(searchParams)
+    next.delete("q")
+    next.delete("post")
+    setSearchParams(next)
+  }
+
+  const selectTab = (tab) => {
+    setActiveTab(tab)
+    if (searchParams.has("q") || searchParams.has("post")) {
+      const next = new URLSearchParams(searchParams)
+      next.delete("q")
+      next.delete("post")
+      setSearchParams(next)
+    }
+  }
 
   const [postText, setPostText] = useState("")
   const [selectedVehicleId, setSelectedVehicleId] = useState("")
@@ -298,8 +343,9 @@ function Community() {
   const [pendingPostId, setPendingPostId] = useState(null)
   const [postActionError, setPostActionError] = useState(null)
   const viewerId = getTokenPayload()?.id
-  const showMyPosts = activeTab === "my-posts"
-  const showTrending = activeTab === "trending"
+  const effectiveTab = searchQuery || highlightedPostId ? "for-you" : activeTab
+  const showMyPosts = effectiveTab === "my-posts"
+  const showTrending = effectiveTab === "trending"
   let visiblePosts = posts
   if (showMyPosts) {
     visiblePosts = posts.filter((post) => viewerId != null && String(post.user_id) === String(viewerId))
@@ -308,7 +354,24 @@ function Community() {
       engagementCount(b) - engagementCount(a) || Date.parse(b.created_at) - Date.parse(a.created_at)
     )
   }
+  if (searchQuery.trim()) {
+    visiblePosts = visiblePosts.filter((post) => matchesCommunityQuery(post, searchQuery))
+  }
   const [now, setNow] = useState(Date.now)
+
+  useEffect(() => {
+    if (!state?.tab || !state?.searchNonce) return
+    const timer = window.setTimeout(() => {
+      setActiveTab(state.tab === "trending" ? "trending" : "for-you")
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [state])
+
+  useEffect(() => {
+    if (!highlightedPostId || loading) return
+    const card = document.querySelector(`[data-post-id="${highlightedPostId}"]`)
+    card?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }, [highlightedPostId, loading, visiblePosts.length])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000)
@@ -371,7 +434,11 @@ function Community() {
   }, [trendingRevision])
 
   const openTrendingFeed = () => {
-    setActiveTopic("")
+    const next = new URLSearchParams(searchParams)
+    next.delete("topic")
+    next.delete("q")
+    next.delete("post")
+    setSearchParams(next)
     setActiveTab("trending")
     feedRef.current?.scrollIntoView({ block: "start" })
   }
@@ -620,12 +687,12 @@ function Community() {
         <button
           type="button"
           className={
-            activeTab === "for-you"
+            effectiveTab === "for-you"
               ? "active"
               : ""
           }
           onClick={() =>
-            setActiveTab("for-you")
+            selectTab("for-you")
           }
         >
           For You
@@ -635,12 +702,12 @@ function Community() {
         <button
           type="button"
           className={
-            activeTab === "following"
+            effectiveTab === "following"
               ? "active"
               : ""
           }
           onClick={() =>
-            setActiveTab("following")
+            selectTab("following")
           }
         >
           Following
@@ -650,12 +717,12 @@ function Community() {
         <button
           type="button"
           className={
-            activeTab === "my-posts"
+            effectiveTab === "my-posts"
               ? "active"
               : ""
           }
           onClick={() =>
-            setActiveTab("my-posts")
+            selectTab("my-posts")
           }
         >
           My Posts
@@ -665,12 +732,12 @@ function Community() {
         <button
           type="button"
           className={
-            activeTab === "trending"
+            effectiveTab === "trending"
               ? "active"
               : ""
           }
           onClick={() =>
-            setActiveTab("trending")
+            selectTab("trending")
           }
         >
           Trending
@@ -848,6 +915,18 @@ function Community() {
           )}
 
 
+          {/* Search filter banner */}
+          {searchQuery.trim() && (
+            <div className="community-search-banner">
+              <span>
+                Showing results for <strong>"{searchQuery.trim()}"</strong> ({visiblePosts.length})
+              </span>
+              <button type="button" className="community-search-clear" onClick={clearSearch}>
+                Clear search
+              </button>
+            </div>
+          )}
+
           {/* Posts */}
 
           {loading ? (
@@ -860,11 +939,29 @@ function Community() {
 
             <div className="community-empty">
 
-              <h3>{showMyPosts ? "You have no posts here yet" : activeTopic ? `No ${activeTopic} posts yet` : "No posts yet"}</h3>
+              <h3>
+                {searchQuery.trim()
+                  ? `No posts matching "${searchQuery.trim()}"`
+                  : showMyPosts
+                    ? "You have no posts here yet"
+                    : activeTopic
+                      ? `No ${activeTopic} posts yet`
+                      : "No posts yet"}
+              </h3>
 
               <p>
-                {showMyPosts ? "Your posts will appear here." : "Be the first person to start a discussion."}
+                {searchQuery.trim()
+                  ? "Try another keyword or clear your search filter."
+                  : showMyPosts
+                    ? "Your posts will appear here."
+                    : "Be the first person to start a discussion."}
               </p>
+
+              {searchQuery.trim() && (
+                <button type="button" className="community-search-clear" onClick={clearSearch}>
+                  Clear search
+                </button>
+              )}
 
             </div>
 
@@ -874,7 +971,8 @@ function Community() {
 
               <article
                 key={post.id}
-                className="community-post-card"
+                data-post-id={post.id}
+                className={`community-post-card${highlightedPostId && String(post.id) === String(highlightedPostId) ? " community-post-card--highlight" : ""}`}
               >
 
                 <div className="community-post-header">

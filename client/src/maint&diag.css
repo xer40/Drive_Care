@@ -1649,3 +1649,23 @@
   opacity: 0.6;
   cursor: progress;
 }
+
+/* ==========================================
+   SEARCH RESULT HIGHLIGHT
+   ========================================== */
+
+.maintenance-page .record-row-highlight {
+  animation: dcRecordHighlight 2.6s ease-out;
+}
+
+@keyframes dcRecordHighlight {
+  0% {
+    background-color: #dbeafe;
+  }
+  70% {
+    background-color: #eff6ff;
+  }
+  100% {
+    background-color: transparent;
+  }
+}

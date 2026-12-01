@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./maint&diag.css";
 import { authFetch } from "./auth.js";
@@ -70,6 +70,9 @@ function Maintenance() {
   // The logged-in user's vehicles from the database, and which one is selected
   const [vehicles, setVehicles] = useState([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState(null);
+  const [vehiclesLoaded, setVehiclesLoaded] = useState(false);
+  const [highlightedRecordId, setHighlightedRecordId] = useState(null);
+  const handledNonceRef = useRef(null);
 
 
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === selectedVehicleId);
@@ -84,22 +87,21 @@ function Maintenance() {
   const [chatSession, setChatSession] = useState(0);
   const chatRef = useRef(null);
 
-  const openDiagnostics = (question = "") => {
+  const openDiagnostics = useCallback((question = "") => {
     setChatQuestion(question.trim());
     setChatSession((session) => session + 1);
     setActiveTab("diagnostics");
     setQuickMessage("");
     // Wait for the chat to appear, then scroll to it
     setTimeout(() => chatRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-  };
+  }, []);
 
-  // A question asked in the homepage's "Ask DriveCare AI" box arrives here as
-  // { diagnoseQuestion, vehicleId }. It's sent once the vehicles have loaded: opening the chat earlier would
-  // restart it when the car list arrives and ask the AI twice
-  const handoff = useRef(location.state);
+  // A question or navigation state from Homepage or Topbar search arrives via location.state.
+  // Handoff runs once vehicles have loaded so opening diagnostics or selecting a car doesn't fire twice
+  const initialStateRef = useRef(location.state);
 
   useEffect(() => {
-    const { diagnoseQuestion, vehicleId } = handoff.current || {};
+    const { vehicleId } = initialStateRef.current || {};
 
     authFetch("/api/vehicles")
       .then((data) => {
@@ -110,18 +112,44 @@ function Maintenance() {
       })
       .catch((err) => console.error("Could not load vehicles:", err.message))
       .finally(() => {
-        if (diagnoseQuestion) {
-          openDiagnostics(diagnoseQuestion);
-          // Forget the handed-over question so refreshing the page doesn't ask it again
-          navigate(".", { replace: true, state: null });
-        }
+        setVehiclesLoaded(true);
       });
-    // Runs once when the page opens
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!vehiclesLoaded || !location.state) return;
+    const { diagnoseQuestion, vehicleId, tab, highlightRecordId, searchNonce } = location.state;
+    if (searchNonce != null && handledNonceRef.current === searchNonce) return;
+
+    const timer = window.setTimeout(() => {
+      if (searchNonce != null) handledNonceRef.current = searchNonce;
+      if (vehicleId != null && vehicles.some((v) => v.id === vehicleId)) {
+        setSelectedVehicleId(vehicleId);
+      }
+      if (diagnoseQuestion) {
+        openDiagnostics(diagnoseQuestion);
+      } else if (tab === "diagnostics") {
+        openDiagnostics();
+      } else if (tab && ["overview", "records", "add"].includes(tab)) {
+        setActiveTab(tab);
+      }
+      if (highlightRecordId != null) {
+        setHighlightedRecordId(highlightRecordId);
+      }
+      navigate(".", { replace: true, state: null });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [location.state, vehiclesLoaded, vehicles, navigate, openDiagnostics]);
 
   // Maintenance records for the selected car, from the database
   const [records, setRecords] = useState([]);
+
+  useEffect(() => {
+    if (!highlightedRecordId || activeTab !== "records") return;
+    const row = document.querySelector(`[data-record-id="${highlightedRecordId}"]`);
+    row?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [highlightedRecordId, activeTab, records]);
   // Stat cards use this year's numbers; the costs chart uses whichever period is picked
   const [yearSummary, setYearSummary] = useState(null);
   const [costPeriod, setCostPeriod] = useState("year");
@@ -1007,7 +1035,11 @@ const cancelRecord = () => {
 
     <tbody>
       {records.map((record) => (
-        <tr key={record.id}>
+        <tr
+          key={record.id}
+          data-record-id={record.id}
+          className={highlightedRecordId === record.id ? "record-row-highlight" : undefined}
+        >
 
           <td>
             {record.icon || "🔧"} {record.service}

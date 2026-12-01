@@ -1100,3 +1100,57 @@
 
   cursor: not-allowed;
 }
+
+/* =========================================
+   SEARCH BANNER & HIGHLIGHT
+   ========================================= */
+
+.community-search-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  padding: 12px 16px;
+  margin-bottom: 16px;
+
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+
+  background-color: #eff6ff;
+  color: #1e3a8a;
+  font-size: 14px;
+}
+
+.community-search-clear {
+  padding: 6px 12px;
+  border: 1px solid #93c5fd;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.community-search-clear:hover {
+  background-color: #dbeafe;
+}
+
+.community-empty .community-search-clear {
+  margin-top: 12px;
+}
+
+.community-post-card--highlight {
+  border-color: #3b82f6;
+  animation: dcPostHighlight 2.6s ease-out;
+}
+
+@keyframes dcPostHighlight {
+  0% {
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.28);
+  }
+  100% {
+    box-shadow: none;
+  }
+}

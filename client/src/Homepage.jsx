@@ -25,8 +25,8 @@
  * @author Shafayat Ahmed Khan Chowdhury, Kevin Aguilar, Daniel Ray, Sopnel Saha, Angel Saavedra
  * @since 2026-10-19 (last updated 2026-11-13)
  */
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { authFetch, getToken, getTokenPayload, isLoggedIn, logout } from './auth.js';
 import { uploadVehiclePhoto } from './cloudinary.js';
 import { VehiclePhoto, ChangePhotoButton } from './VehiclePhoto.jsx';
@@ -37,6 +37,9 @@ const backend = import.meta.env.VITE_BACKEND_LINK || 'http://localhost:5001';
 
 export default function Homepage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const garageRef = useRef(null);
+  const handledSearchNonceRef = useRef(null);
 
   // User info from token payload (falls back to 'Guest' or 'Driver')
   const userPayload = getTokenPayload();
@@ -191,6 +194,26 @@ useEffect(() => {
 
   fetchUserData();
 }, []);
+
+  // Handle Topbar search handoffs ("My Garage" / "Add Vehicle")
+  useEffect(() => {
+    const state = location.state;
+    if (!state || (!state.openAddVehicle && !state.scrollToGarage)) return;
+    if (state.searchNonce != null && handledSearchNonceRef.current === state.searchNonce) return;
+
+    const timer = window.setTimeout(() => {
+      if (state.searchNonce != null) handledSearchNonceRef.current = state.searchNonce;
+      if (state.openAddVehicle) {
+        setIsModalOpen(true);
+      }
+      if (state.scrollToGarage) {
+        garageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      navigate('.', { replace: true, state: null });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [location.state, navigate]);
 
   // Handle adding a vehicle. Logged in: upload the photo to Cloudinary, then save the vehicle (with the photo
   // link) to the database. Logged out: keep it on this page only, as before
@@ -414,7 +437,7 @@ const formatServiceDate = (date) =>
           {/* 3-Column Content Layout */}
           <section className="dc-columns-grid">
             {/* COLUMN 1: My Vehicles */}
-            <div className="dc-grid-col">
+            <div className="dc-grid-col" ref={garageRef}>
               <div className="dc-section-header">
                 <h2>My Vehicles</h2>
                 {vehicles.length > 0 && <span className="dc-view-all">Total: {vehicles.length}</span>}
