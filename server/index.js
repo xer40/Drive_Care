@@ -50,6 +50,7 @@ app.use('/api', require('./routes/maintenance'));
 app.use('/api', require('./routes/reminders'));
 app.use('/api', require('./routes/posts'));
 app.use('/api', require('./routes/ai'));
+app.use('/api', require('./routes/subscription'));
 
 // Unknown URLs
 app.use((req, res) => {

@@ -1,11 +1,14 @@
-import React from 'react'
 import { useState, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './profile.css';
 import { getTokenPayload } from "./auth.js";
+import { useSubscription } from "./subscriptionContext.js";
 
 
 
 export default function Profile() {
+  const navigate = useNavigate()
+  const { subscription } = useSubscription()
 
   const[accOpen, setAccOpen] = useState(false)
   const[privOpen, setPrivOpen] = useState(false)
@@ -178,7 +181,31 @@ return (
         </div>
 
     
-  )} </div>
+  )}
+
+      <div className="membership-card">
+        <div className="membership-card-info">
+          <span className="membership-eyebrow">DRIVECARE AI MEMBERSHIP</span>
+          <h3>
+            {subscription.is_pro
+              ? '👑 DriveCare Pro — $3.99 USD/month'
+              : `✨ Free Trial — ${subscription.prompts_remaining}/${subscription.free_limit} free AI prompts left`}
+          </h3>
+          <p>
+            {subscription.is_pro
+              ? 'Unlimited AI diagnostics unlocked across all your vehicles.'
+              : 'Get 3 free AI diagnostic prompts, then $3.99/month for unlimited AI access.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="membership-btn"
+          onClick={() => navigate('/pricing')}
+        >
+          {subscription.is_pro ? 'Manage Plan' : 'Upgrade to Pro'}
+        </button>
+      </div>
+    </div>
 
 );
 }

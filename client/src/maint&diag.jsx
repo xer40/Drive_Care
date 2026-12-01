@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./maint&diag.css";
 import { authFetch } from "./auth.js";
+import { useSubscription } from "./subscriptionContext.js";
 import DiagnosticsChat from "./DiagnosticsChat.jsx";
 import { VehiclePhoto, ChangePhotoButton } from "./VehiclePhoto.jsx";
 
@@ -66,6 +67,7 @@ function Maintenance() {
   const [selectedServiceInfo, setSelectedServiceInfo] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const { subscription, openUpgradeModal } = useSubscription();
 
   // The logged-in user's vehicles from the database, and which one is selected
   const [vehicles, setVehicles] = useState([]);
@@ -476,7 +478,11 @@ const cancelRecord = () => {
 
           <div className="quick-diagnostics-header">
             <h2>Quick Diagnostics</h2>
-            <span className="diagnostics-icon">🤖</span>
+            <span className={`quick-quota-pill ${subscription.is_pro ? "pro" : subscription.limit_reached ? "limit" : "trial"}`}>
+              {subscription.is_pro
+                ? "👑 Pro"
+                : `${subscription.prompts_remaining}/${subscription.free_limit} free left`}
+            </span>
           </div>
 
           <p className="quick-diagnostics-description">
@@ -489,6 +495,7 @@ const cancelRecord = () => {
             placeholder="e.g., My car makes a squeaking noise when braking..."
             value={quickMessage}
             onChange={(e) => setQuickMessage(e.target.value)}
+            disabled={!subscription.is_pro && subscription.limit_reached}
           />
 
           <div className="diagnostics-suggestions">
@@ -502,13 +509,23 @@ const cancelRecord = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            className="diagnostics-analyze-button"
-            onClick={() => openDiagnostics(quickMessage)}
-          >
-            ✨ Diagnose with AI
-          </button>
+          {!subscription.is_pro && subscription.limit_reached ? (
+            <button
+              type="button"
+              className="diagnostics-analyze-button upgrade"
+              onClick={() => openUpgradeModal("quick-diagnostics")}
+            >
+              👑 Upgrade to Pro — $3.99/mo
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="diagnostics-analyze-button"
+              onClick={() => openDiagnostics(quickMessage)}
+            >
+              ✨ Diagnose with AI
+            </button>
+          )}
 
         </div>
               

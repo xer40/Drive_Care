@@ -1,15 +1,33 @@
 import { useNavigate } from "react-router-dom"
 import { isLoggedIn, logout } from "../auth.js"
+import { useSubscription } from "../subscriptionContext.js"
 
 import "../Styles/navbar.css"
 
 function Navbar() {
   const navigate = useNavigate()
+  const { subscription } = useSubscription()
 
   const handleLogout = () => {
     logout()
     navigate("/login")
   }
+
+  const unlockStateClass = subscription.is_pro
+    ? " pro"
+    : subscription.limit_reached
+      ? " limit"
+      : ""
+
+  const unlockTitle = subscription.is_pro
+    ? "DriveCare Pro"
+    : subscription.limit_reached
+      ? "Upgrade to Pro"
+      : "DriveCare Pro"
+
+  const unlockSub = subscription.is_pro
+    ? "Active · Unlimited AI"
+    : `${subscription.prompts_remaining ?? 0}/${subscription.free_limit ?? 3} free AI left · $3.99/mo`
 
   return (
     <aside className="dc-sidebar">
@@ -43,26 +61,38 @@ function Navbar() {
           <span>Community</span>
         </button>
 
+        <button
+          className="dc-nav-item"
+          onClick={() => navigate("/pricing")}
+        >
+          <span className="dc-nav-icon">👑</span>
+          <span>DriveCare Pro</span>
+        </button>
+
       </nav>
 
 
       {/* Bottom Section */}
       <div className="dc-sidebar-footer">
 
-        <div className="dc-unlock-card">
+        <button
+          type="button"
+          className={`dc-unlock-card${unlockStateClass}`}
+          onClick={() => navigate("/pricing")}
+        >
 
           <div className="dc-unlock-icon">
-            👑
+            {subscription.limit_reached && !subscription.is_pro ? "🔒" : "👑"}
           </div>
 
           <div className="dc-unlock-info">
 
             <h4>
-              Unlock More
+              {unlockTitle}
             </h4>
 
             <p>
-              Premium features coming soon
+              {unlockSub}
             </p>
 
           </div>
@@ -71,7 +101,7 @@ function Navbar() {
             ›
           </span>
 
-        </div>
+        </button>
 
 
         <div className="dc-bottom-links">

@@ -30,6 +30,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { authFetch, getToken, getTokenPayload, isLoggedIn, logout } from './auth.js';
 import { uploadVehiclePhoto } from './cloudinary.js';
 import { VehiclePhoto, ChangePhotoButton } from './VehiclePhoto.jsx';
+import { useSubscription } from './subscriptionContext.js';
 import './Homepage.css';
 import { Link } from "react-router-dom";
 
@@ -38,6 +39,7 @@ const backend = import.meta.env.VITE_BACKEND_LINK || 'http://localhost:5001';
 export default function Homepage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { subscription, openUpgradeModal } = useSubscription();
   const garageRef = useRef(null);
   const handledSearchNonceRef = useRef(null);
 
@@ -87,6 +89,10 @@ export default function Homepage() {
   // Passes the main car too, if it's a saved one (sample cars aren't in the database)
   const askAi = (e) => {
     e.preventDefault();
+    if (!subscription.is_pro && subscription.limit_reached) {
+      openUpgradeModal('homepage');
+      return;
+    }
     const question = aiQuestion.trim();
     if (!question) return;
     navigate('/maintenance', {
@@ -328,16 +334,50 @@ const formatServiceDate = (date) =>
             <div className="dc-ai-card">
               <div className="dc-ai-header">
                 <div className="dc-ai-icon-badge">✨</div>
-                <div>
-                  <h3 className="dc-ai-title">Ask DriveCare AI</h3>
+                <div className="dc-ai-header-copy">
+                  <div className="dc-ai-title-row">
+                    <h3 className="dc-ai-title">Ask DriveCare AI</h3>
+                    <span className={`dc-ai-quota-pill ${subscription.is_pro ? 'pro' : subscription.limit_reached ? 'limit' : 'trial'}`}>
+                      {subscription.is_pro
+                        ? '👑 Pro · Unlimited'
+                        : subscription.limit_reached
+                          ? `🔒 0/${subscription.free_limit} free left`
+                          : `✨ ${subscription.prompts_remaining}/${subscription.free_limit} free left`}
+                    </span>
+                  </div>
                   <p className="dc-ai-subtitle">
                     Get instant answers about maintenance, repairs, and your specific vehicle.
                   </p>
                 </div>
               </div>
 
-              {/* A form so both the → button and the Enter key send the question */}
-              <form className="dc-ai-input-wrapper" onSubmit={askAi}>
+              {!subscription.is_pro && subscription.limit_reached ? (
+                <div className="dc-ai-paywall">
+                  <p>
+                    You&apos;ve used all <strong>{subscription.free_limit} free AI prompts</strong>.
+                    Upgrade to <strong>DriveCare Pro ($3.99/mo)</strong> for unlimited answers.
+                  </p>
+                  <div className="dc-ai-paywall-actions">
+                    <button
+                      type="button"
+                      className="dc-ai-upgrade-btn"
+                      onClick={() => openUpgradeModal('homepage')}
+                    >
+                      👑 Upgrade — $3.99/mo
+                    </button>
+                    <button
+                      type="button"
+                      className="dc-ai-plans-btn"
+                      onClick={() => navigate('/pricing')}
+                    >
+                      View Plans
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* A form so both the → button and the Enter key send the question */}
+                  <form className="dc-ai-input-wrapper" onSubmit={askAi}>
                 <input 
                   type="text" 
                   placeholder={vehicles.length > 0 ? `Ask a question about your ${vehicles[0].make}...` : "Ask a question about your car..."}
@@ -361,6 +401,8 @@ const formatServiceDate = (date) =>
                   </button>
                 ))}
               </div>
+                </>
+              )}
             </div>
           </section>
 

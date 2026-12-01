@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { authFetch } from './auth.js'
+import { useSubscription } from './subscriptionContext.js'
 import Markdown from './Markdown.jsx'
 import './DiagnosticsChat.css'
 
@@ -19,6 +21,8 @@ const TOOL_LABELS = {
 }
 
 function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
+  const navigate = useNavigate()
+  const { subscription, syncSubscription, openUpgradeModal } = useSubscription()
   const [conversationId, setConversationId] = useState(null)
   // Each message: { id, role: 'user' | 'assistant', content, toolsUsed? }
   const [messages, setMessages] = useState([])
@@ -35,6 +39,10 @@ function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
   const send = async (text) => {
     const message = text.trim()
     if (!message || sending) return
+    if (!subscription.is_pro && subscription.limit_reached) {
+      openUpgradeModal('diagnostics')
+      return
+    }
 
     setError('')
     setInput('')
@@ -47,6 +55,9 @@ function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
         method: 'POST',
         body: { message, conversation_id: conversationId, vehicle_id: vehicleId },
       })
+      if (data.subscription) {
+        syncSubscription(data.subscription)
+      }
       const [question, answer] = data.messages
       setConversationId(data.conversation.id)
       setMessages((prev) => [
@@ -57,6 +68,12 @@ function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
     } catch (err) {
       setMessages((prev) => prev.filter((m) => m.id !== 'pending'))
       setInput(message)
+      if (err.status === 402 || err.data?.code === 'AI_LIMIT_REACHED') {
+        if (err.data?.subscription) syncSubscription(err.data.subscription)
+        setError('')
+        openUpgradeModal('diagnostics')
+        return
+      }
       setError(err.message === 'Failed to fetch' ? "Can't reach the server. Is the backend running?" : err.message)
     } finally {
       setSending(false)
@@ -69,7 +86,14 @@ function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
   useEffect(() => {
     if (initialMessage && !sentInitial.current) {
       sentInitial.current = true
-      send(initialMessage)
+      const timer = window.setTimeout(() => {
+        if (!subscription.is_pro && subscription.limit_reached) {
+          openUpgradeModal('diagnostics')
+        } else {
+          send(initialMessage)
+        }
+      }, 0)
+      return () => window.clearTimeout(timer)
     }
     // Only on first open; send is recreated every render and doesn't need to re-trigger this
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,7 +136,11 @@ function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
 
         <div className="diag-ai-status">
           <span className="diag-status-dot"></span>
-          AI ASSISTANT READY
+          {subscription.is_pro
+            ? '👑 DRIVECARE PRO · UNLIMITED'
+            : subscription.limit_reached
+              ? `🔒 0/${subscription.free_limit} FREE PROMPTS LEFT`
+              : `✨ ${subscription.prompts_remaining}/${subscription.free_limit} FREE PROMPTS LEFT`}
         </div>
 
       </div>
@@ -278,7 +306,48 @@ function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
 
       {error && <p className="diag-error">{error}</p>}
 
-      <form className="diag-composer" onSubmit={handleSubmit}>
+      {!subscription.is_pro && subscription.prompts_remaining === 1 && (
+        <div className="diag-low-quota-bar">
+          <span>
+            ⚡ <strong>1 free AI prompt left</strong> — Upgrade to DriveCare Pro ($3.99/mo) for unlimited diagnostics.
+          </span>
+          <button
+            type="button"
+            className="diag-low-quota-btn"
+            onClick={() => openUpgradeModal('diagnostics')}
+          >
+            Upgrade
+          </button>
+        </div>
+      )}
+
+      {!subscription.is_pro && subscription.limit_reached ? (
+        <div className="diag-paywall-gate">
+          <div className="diag-paywall-badge">🔒 FREE AI TRIAL COMPLETE</div>
+          <h3>Unlock Unlimited DriveCare AI for $3.99/month</h3>
+          <p>
+            You&apos;ve used all {subscription.free_limit} free AI diagnostic prompts.
+            Upgrade to DriveCare Pro to keep asking follow-up questions and diagnosing every vehicle in your garage.
+          </p>
+          <div className="diag-paywall-actions">
+            <button
+              type="button"
+              className="diag-paywall-upgrade-btn"
+              onClick={() => openUpgradeModal('diagnostics')}
+            >
+              👑 Upgrade to Pro — $3.99/mo
+            </button>
+            <button
+              type="button"
+              className="diag-paywall-plans-btn"
+              onClick={() => navigate('/pricing')}
+            >
+              Compare Plans →
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form className="diag-composer" onSubmit={handleSubmit}>
 
   <div className="diag-input-header">
     <span className="diag-input-indicator"></span>
@@ -320,6 +389,7 @@ function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
   </div>
 
 </form>
+      )}
 
       <p className="diag-disclaimer">
         AI suggestions are not a substitute for an inspection by a qualified mechanic.

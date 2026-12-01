@@ -1669,3 +1669,29 @@
     background-color: transparent;
   }
 }
+
+.maintenance-page .quick-quota-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.maintenance-page .quick-quota-pill.trial {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.maintenance-page .quick-quota-pill.pro {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.maintenance-page .quick-quota-pill.limit {
+  background: #fefce8;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
