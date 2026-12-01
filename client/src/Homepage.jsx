@@ -1,6 +1,35 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { getToken, getTokenPayload, isLoggedIn, logout } from './auth.js';
+/**
+ * Home dashboard: the user's vehicles, recent maintenance, an add-vehicle form and a quick question
+ * box for the AI assistant.
+ *
+ * **Module name:** client/Homepage  
+ * **Programmer(s):** Shafayat Ahmed Khan Chowdhury, Kevin Aguilar, Daniel Ray, Sopnel Saha, Angel Saavedra  
+ * **Date:** 2026-10-19 (last updated 2026-11-13)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `Homepage()`: loads `/api/vehicles`, each vehicle's maintenance records, and community posts
+ *   (`/api/posts`) on mount.
+ * - `handleAddVehicle(e)`: uploads the chosen photo (if any) and POSTs the new vehicle to
+ *   `/api/vehicles`.
+ * - `askAi(e)`: opens the maintenance page's diagnostics tab with the typed question.
+ * - `choosePhoto(e)`, `resetAddForm()`, `handleVehicleUpdated(updated)`: add-vehicle form and photo
+ *   helpers.
+ * - `formatMoney(amount)`, `formatServiceDate(date)` -> display strings.
+ *
+ * **Important data structures:**
+ *
+ * `vehicles`, `maintenanceRecords`, and `posts` arrays; `newVehicle` form object.
+ *
+ * @module client/Homepage
+ * @author Shafayat Ahmed Khan Chowdhury, Kevin Aguilar, Daniel Ray, Sopnel Saha, Angel Saavedra
+ * @since 2026-10-19 (last updated 2026-11-13)
+ */
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { authFetch, getToken, getTokenPayload, isLoggedIn, logout } from './auth.js';
+import { uploadVehiclePhoto } from './cloudinary.js';
+import { VehiclePhoto, ChangePhotoButton } from './VehiclePhoto.jsx';
 import './Homepage.css';
 import { Link } from "react-router-dom";
 
@@ -8,6 +37,9 @@ const backend = import.meta.env.VITE_BACKEND_LINK || 'http://localhost:5001';
 
 export default function Homepage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const garageRef = useRef(null);
+  const handledSearchNonceRef = useRef(null);
 
   // User info from token payload (falls back to 'Guest' or 'Driver')
   const userPayload = getTokenPayload();
@@ -15,20 +47,26 @@ export default function Homepage() {
 
   // Vehicles and maintenance dynamic state (starts EMPTY for new user experience)
   const [vehicles, setVehicles] = useState([]);
-  const [maintenance, setMaintenance] = useState([]);
+  const [maintenanceRecords, setMaintenanceRecords] = useState([]);
+  const [maintenanceLoading, setMaintenanceLoading] = useState(true);
+  const [posts, setPosts] = useState([]);
+  const [postsLoading, setPostsLoading] = useState(true);
   const [aiQuestion, setAiQuestion] = useState('');
 
   // Modal State for adding a vehicle
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newVehicle, setNewVehicle] = useState({
-    year: '2022',
+    year: '',
     make: '',
     model: '',
     trim: '',
     current_mileage: '',
-    imageUrl: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Photo chosen in the Add Vehicle form, a preview of it, and any error from saving
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [addError, setAddError] = useState('');
 
   // Sample prompt pills for AI
   const promptPills = [
@@ -45,124 +83,217 @@ export default function Homepage() {
     'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=700&auto=format&fit=crop&q=80'
   ];
 
-  // Try fetching real vehicles from backend if user is logged in
-  useEffect(() => {
-    async function fetchUserData() {
-      const token = getToken();
-      if (!token) return;
+  // "Ask DriveCare AI": open the Diagnose Issue chat on the maintenance page with this question already sent.
+  // Passes the main car too, if it's a saved one (sample cars aren't in the database)
+  const askAi = (e) => {
+    e.preventDefault();
+    const question = aiQuestion.trim();
+    if (!question) return;
+    navigate('/maintenance', {
+      state: { diagnoseQuestion: question, vehicleId: vehicles[0]?.created_at ? vehicles[0].id : undefined },
+    });
+  };
 
-      try {
-        const res = await fetch(`${backend}/api/vehicles`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.vehicles && data.vehicles.length > 0) {
-            setVehicles(data.vehicles);
-          }
-        }
-      } catch {
-        // Backend not running or .env not set: safely stay in local mode
-      }
+  // Stock picture for a car without an uploaded photo (sample cars bring their own imageUrl)
+  const fallbackImage = (car, index) => car?.imageUrl || defaultCarImages[index % defaultCarImages.length];
+
+  // After a photo is changed, swap the updated vehicle into the list
+  const handleVehicleUpdated = (updated) => {
+    setVehicles((prev) => prev.map((car) => (car.id === updated.id ? { ...car, ...updated } : car)));
+  };
+
+  const choosePhoto = (e) => {
+    const file = e.target.files?.[0] || null;
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(file);
+    setPhotoPreview(file ? URL.createObjectURL(file) : '');
+  };
+
+  const resetAddForm = () => {
+    setNewVehicle({ year: '', make: '', model: '', trim: '', current_mileage: '' });
+    setPhotoFile(null);
+    setPhotoPreview('');
+    setAddError('');
+  };
+
+  useEffect(() => {
+    if (!getToken()) {
+      setPostsLoading(false);
+      return;
     }
-    fetchUserData();
+
+    let ignore = false;
+    authFetch('/api/posts?sort=trending&limit=3')
+      .then((data) => {
+        if (!ignore) setPosts(data.posts || []);
+      })
+      .catch((error) => console.error('Could not load trending posts:', error))
+      .finally(() => {
+        if (!ignore) setPostsLoading(false);
+      });
+
+    return () => { ignore = true; };
   }, []);
 
-  // Handle adding a vehicle (both locally and to backend if connected)
+  // Try fetching real vehicles from backend if user is logged in
+  // Load the user's vehicles and maintenance records
+useEffect(() => {
+  async function fetchUserData() {
+    if (!getToken()) {
+      setMaintenanceLoading(false);
+      return;
+    }
+
+    try {
+      // Fetch vehicles
+      const vehicleData = await authFetch('/api/vehicles');
+      const userVehicles = vehicleData.vehicles || [];
+
+      setVehicles(userVehicles);
+
+      // Fetch maintenance records for each vehicle
+      const maintenanceResults = await Promise.all(
+        userVehicles.map(async (vehicle) => {
+          try {
+            const data = await authFetch(
+              `/api/vehicles/${vehicle.id}/maintenance`
+            );
+
+            return (data.records || []).map((record) => ({
+              ...record,
+              vehicleId: vehicle.id,
+              vehicleName: `${vehicle.year} ${vehicle.make} ${vehicle.model}`
+            }));
+          } catch (error) {
+            console.error(
+              `Could not load maintenance for vehicle ${vehicle.id}:`,
+              error
+            );
+            return [];
+          }
+        })
+      );
+
+      // Combine all vehicle maintenance records
+      const allRecords = maintenanceResults.flat();
+
+      // Sort newest services first
+      allRecords.sort(
+        (a, b) =>
+          new Date(b.service_date) - new Date(a.service_date)
+      );
+
+      setMaintenanceRecords(allRecords);
+
+    } catch (error) {
+      console.error('Could not load dashboard data:', error);
+    } finally {
+      setMaintenanceLoading(false);
+    }
+  }
+
+  fetchUserData();
+}, []);
+
+  // Handle Topbar search handoffs ("My Garage" / "Add Vehicle")
+  useEffect(() => {
+    const state = location.state;
+    if (!state || (!state.openAddVehicle && !state.scrollToGarage)) return;
+    if (state.searchNonce != null && handledSearchNonceRef.current === state.searchNonce) return;
+
+    const timer = window.setTimeout(() => {
+      if (state.searchNonce != null) handledSearchNonceRef.current = state.searchNonce;
+      if (state.openAddVehicle) {
+        setIsModalOpen(true);
+      }
+      if (state.scrollToGarage) {
+        garageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      navigate('.', { replace: true, state: null });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [location.state, navigate]);
+
+  // Handle adding a vehicle. Logged in: upload the photo to Cloudinary, then save the vehicle (with the photo
+  // link) to the database. Logged out: keep it on this page only, as before
   const handleAddVehicle = async (e) => {
     e.preventDefault();
     if (!newVehicle.make || !newVehicle.model) return;
 
     setIsSubmitting(true);
-    const token = getToken();
-    const carImage = newVehicle.imageUrl.trim() || 
-      defaultCarImages[vehicles.length % defaultCarImages.length];
+    setAddError('');
+    const trim = newVehicle.trim || 'Standard';
 
-    const carData = {
-      id: Date.now(),
-      year: parseInt(newVehicle.year, 10) || 2023,
-      make: newVehicle.make,
-      model: newVehicle.model,
-      trim: newVehicle.trim || 'Standard',
-      current_mileage: parseInt(newVehicle.current_mileage, 10) || 12000,
-      imageUrl: carImage
-    };
-
-    // Attempt backend sync
-    if (token) {
-      try {
-        await fetch(`${backend}/api/vehicles`, {
+    try {
+      if (getToken()) {
+        // Upload first, so a failed upload doesn't leave a vehicle saved without its photo
+        const photo = photoFile ? await uploadVehiclePhoto(photoFile) : null;
+        const data = await authFetch('/api/vehicles', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
+          body: {
+            make: newVehicle.make,
+            model: newVehicle.model,
+            year: parseInt(newVehicle.year, 10) || new Date().getFullYear(),
+            current_mileage: newVehicle.current_mileage === '' ? null : parseInt(newVehicle.current_mileage, 10),
+            photo,
           },
-          body: JSON.stringify({
-            make: carData.make,
-            model: carData.model,
-            year: carData.year,
-            current_mileage: carData.current_mileage
-          })
         });
-      } catch {
-        // Offline / local fallback
+        // trim isn't stored in the database yet, so it only lives on this page
+        setVehicles((prev) => [...prev, { ...data.vehicle, trim }]);
+        // The car now shows the uploaded Cloudinary photo, so the local preview isn't needed
+        if (photoPreview) URL.revokeObjectURL(photoPreview);
+      } else {
+        setVehicles((prev) => [...prev, {
+          id: Date.now(),
+          year: parseInt(newVehicle.year, 10) || new Date().getFullYear(),
+          make: newVehicle.make,
+          model: newVehicle.model,
+          trim,
+          current_mileage: parseInt(newVehicle.current_mileage, 10) || 0,
+          imageUrl: photoPreview || undefined,
+        }]);
       }
-    }
-
-    // Update frontend state immediately
-    setVehicles((prev) => [...prev, carData]);
-    setIsSubmitting(false);
-    setIsModalOpen(false);
-    setNewVehicle({
-      year: '2023',
-      make: '',
-      model: '',
-      trim: '',
-      current_mileage: '',
-      imageUrl: ''
-    });
-  };
-
-  // Helper function to toggle demo mockup data on and off for testing
-  const toggleDemoData = () => {
-    if (vehicles.length === 0) {
-      setVehicles([
-        {
-          id: 1,
-          year: 2019,
-          make: 'Audi',
-          model: 'A4',
-          trim: 'Premium Plus S Line 45 TFSI ',
-          current_mileage: 78000,
-          imageUrl: 'https://static0.carbuzzimages.com/wordpress/wp-content/uploads/gallery-images/original/435000/500/435552.jpg'
-        },
-        {
-          id: 2,
-          year: 2020,
-          make: 'Honda',
-          model: 'Civic',
-          trim: 'Sport',
-          current_mileage: 28320,
-          imageUrl: 'https://hips.hearstapps.com/hmg-prod/images/img-9756-1590075686.jpg?resize=980:*'
-        }
-      ]);
-      setMaintenance([
-        { id: 1, name: 'Oil Change', status: 'Due in 1,200 mi', date: 'Oct 15, 2026 • 44,000 mi', type: 'upcoming' },
-        { id: 2, name: 'Tire Rotation', status: 'Due in 2,500 mi', date: 'Nov 10, 2026 • 45,500 mi', type: 'upcoming' },
-        { id: 3, name: 'Brake Inspection', status: 'Due in 4,000 mi', date: 'Dec 15, 2026 • 47,000 mi', type: 'upcoming' }
-      ]);
-    } else {
-      setVehicles([]);
-      setMaintenance([]);
+      resetAddForm();
+      setIsModalOpen(false);
+    } catch (err) {
+      setAddError(err.message === 'Failed to fetch' ? "Can't reach the server. Is the backend running?" : err.message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
+
+  // Dashboard statistics calculated from actual maintenance records
+const totalMaintenanceRecords = maintenanceRecords.length;
+
+const totalExpenses = maintenanceRecords.reduce(
+  (total, record) => total + Number(record.cost || 0),
+  0
+);
+
+const lastService = maintenanceRecords.length > 0
+  ? maintenanceRecords[0]
+  : null;
+
+const formatMoney = (amount) =>
+  `$${Number(amount || 0).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}`;
+
+const formatServiceDate = (date) =>
+  new Date(`${date}T00:00:00`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
 
   return (
     <div className="dc-dashboard">
       
 
       {/* ===================== MAIN CONTENT ===================== */}
-      <main className="dc-main">
+      <div className="dc-home-main">
        
 
         {/* Dashboard Content */}
@@ -184,9 +315,11 @@ export default function Homepage() {
                 </button>
               </div>
               <div className="dc-banner-car-image">
-                <img 
-                  src={vehicles[0]?.imageUrl || "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?w=800&auto=format&fit=crop&q=80"} 
-                  alt="Dashboard Vehicle" 
+                <VehiclePhoto
+                  vehicle={vehicles[0]}
+                  width={800}
+                  height={500}
+                  fallback={vehicles[0] ? fallbackImage(vehicles[0], 0) : "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?w=800&auto=format&fit=crop&q=80"}
                 />
               </div>
             </div>
@@ -203,7 +336,8 @@ export default function Homepage() {
                 </div>
               </div>
 
-              <div className="dc-ai-input-wrapper">
+              {/* A form so both the → button and the Enter key send the question */}
+              <form className="dc-ai-input-wrapper" onSubmit={askAi}>
                 <input 
                   type="text" 
                   placeholder={vehicles.length > 0 ? `Ask a question about your ${vehicles[0].make}...` : "Ask a question about your car..."}
@@ -211,15 +345,15 @@ export default function Homepage() {
                   onChange={(e) => setAiQuestion(e.target.value)}
                   className="dc-ai-input"
                 />
-                <button className="dc-ai-submit-btn" aria-label="Send">
+                <button type="submit" className="dc-ai-submit-btn" aria-label="Send" disabled={!aiQuestion.trim()}>
                   →
                 </button>
-              </div>
+              </form>
 
               <div className="dc-ai-pills">
                 {promptPills.map((pill, idx) => (
                   <button 
-                    key={idx} 
+                    key={idx}
                     className="dc-ai-pill-btn"
                     onClick={() => setAiQuestion(pill)}
                   >
@@ -254,34 +388,46 @@ export default function Homepage() {
                 </svg>
               </div>
               <div className="dc-stat-details">
-                <span className="dc-stat-number">{vehicles.length > 0 ? '5' : '0'}</span>
+                <span className="dc-stat-number">{maintenanceLoading ? '...' : totalMaintenanceRecords}
+                </span>
                 <span className="dc-stat-label">Maintenance Records</span>
               </div>
               <span className="dc-stat-chevron">›</span>
             </div>
 
             <div className="dc-stat-card" onClick={() => navigate('/maintenance')}>
-              <div className="dc-stat-icon-wrapper soft-blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                  <line x1="16" y1="2" x2="16" y2="6" />
-                  <line x1="8" y1="2" x2="8" y2="6" />
-                  <line x1="3" y1="10" x2="21" y2="10" />
-                </svg>
-              </div>
-              <div className="dc-stat-details">
-                <span className="dc-stat-number">{vehicles.length > 0 ? maintenance.length : '0'}</span>
-                <span className="dc-stat-label">Upcoming Services</span>
-              </div>
-              <span className="dc-stat-chevron">›</span>
-            </div>
+  <div className="dc-stat-icon-wrapper soft-blue">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+    </svg>
+  </div>
 
-            <div className="dc-stat-card">
+  <div className="dc-stat-details">
+    <span className="dc-stat-number">
+      {maintenanceLoading
+        ? '...'
+        : lastService
+          ? formatServiceDate(lastService.service_date)
+          : 'None yet'}
+    </span>
+
+    <span className="dc-stat-label">Last Service</span>
+  </div>
+
+  <span className="dc-stat-chevron">›</span>
+</div>
+          
+
+        <div className="dc-stat-card">
               <div className="dc-stat-icon-wrapper pale-blue">
                 <span className="dc-currency-symbol">$</span>
               </div>
               <div className="dc-stat-details">
-                <span className="dc-stat-number">{vehicles.length > 0 ? '$642' : '$0'}</span>
+                <span className="dc-stat-number">{maintenanceLoading ? '...' : formatMoney(totalExpenses)}
+                </span>
                 <span className="dc-stat-label">Total Expenses</span>
               </div>
               <span className="dc-stat-chevron">›</span>
@@ -291,7 +437,7 @@ export default function Homepage() {
           {/* 3-Column Content Layout */}
           <section className="dc-columns-grid">
             {/* COLUMN 1: My Vehicles */}
-            <div className="dc-grid-col">
+            <div className="dc-grid-col" ref={garageRef}>
               <div className="dc-section-header">
                 <h2>My Vehicles</h2>
                 {vehicles.length > 0 && <span className="dc-view-all">Total: {vehicles.length}</span>}
@@ -313,11 +459,12 @@ export default function Homepage() {
                   {/* Primary Vehicle */}
                   <div className="dc-vehicle-card primary">
                     <div className="dc-vehicle-img-wrapper">
-                      <img 
-                        src={vehicles[0].imageUrl} 
-                        alt={`${vehicles[0].year} ${vehicles[0].make}`} 
-                      />
+                      <VehiclePhoto vehicle={vehicles[0]} width={700} height={320} fallback={fallbackImage(vehicles[0], 0)} />
                       <span className="dc-badge primary">Primary</span>
+                      {/* Only saved vehicles (not sample data) can have a photo uploaded */}
+                      {isLoggedIn() && vehicles[0].created_at && (
+                        <ChangePhotoButton vehicle={vehicles[0]} onUpdated={handleVehicleUpdated} />
+                      )}
                     </div>
                     <div className="dc-vehicle-body">
                       <div className="dc-vehicle-title-row">
@@ -332,7 +479,7 @@ export default function Homepage() {
                         <span className="dc-tag">📅 {vehicles[0].year}</span>
                         <span className="dc-tag">⚙ {vehicles[0].make}</span>
                         <span className="dc-tag">{vehicles[0].model}</span>
-                        <span className="dc-tag">🏷 {vehicles[0].trim}</span>
+    
                       </div>
 
                       <div className="dc-vehicle-odometer">
@@ -342,13 +489,9 @@ export default function Homepage() {
                   </div>
 
                   {/* Secondary Vehicles */}
-                  {vehicles.slice(1).map((car) => (
+                  {vehicles.slice(1).map((car, i) => (
                     <div key={car.id} className="dc-vehicle-card secondary">
-                      <img 
-                        src={car.imageUrl} 
-                        alt={`${car.make} ${car.model}`} 
-                        className="dc-small-thumb"
-                      />
+                      <VehiclePhoto vehicle={car} width={160} height={120} fallback={fallbackImage(car, i + 1)} className="dc-small-thumb" />
                       <div className="dc-secondary-details">
                         <h4>{car.year} {car.make} {car.model}</h4>
                         <p className="dc-vehicle-trim">{car.trim}</p>
@@ -367,173 +510,142 @@ export default function Homepage() {
               )}
             </div>
 
-            {/* COLUMN 2: Upcoming & Recent Maintenance */}
+            {/* COLUMN 2: RECENT MAINTENANCE */}
             <div className="dc-grid-col">
-              <div className="dc-section-header">
-                <h2>Upcoming Maintenance</h2>
-                <span className="dc-view-all" onClick={() => navigate('/maintenance')} style={{ cursor: 'pointer' }}>View All →</span>
-              </div>
-
-              {vehicles.length === 0 ? (
-                <div className="dc-empty-state-card small">
-                  <div className="dc-empty-icon-small">🔧</div>
-                  <h4>No upcoming services</h4>
-                  <p>Service intervals will appear here once you add a car.</p>
-                </div>
-              ) : (
-                <div className="dc-service-list upcoming">
-                  <div className="dc-service-item" onClick={() => navigate('/maintenance')}>
-                    <div className="dc-service-icon orange">🛢️</div>
-                    <div className="dc-service-info">
-                      <div className="dc-service-top">
-                        <span className="dc-service-name">Oil Change</span>
-                        <span className="dc-status-pill amber">Due in 1,200 mi</span>
-                      </div>
-                      <span className="dc-service-sub">Estimated: Oct 15, 2026 • 44,000 mi</span>
-                    </div>
-                    <span className="dc-item-arrow">›</span>
-                  </div>
-
-                  <div className="dc-service-item" onClick={() => navigate('/maintenance')}>
-                    <div className="dc-service-icon amber">⚙️</div>
-                    <div className="dc-service-info">
-                      <div className="dc-service-top">
-                        <span className="dc-service-name">Tire Rotation</span>
-                        <span className="dc-status-pill amber">Due in 2,500 mi</span>
-                      </div>
-                      <span className="dc-service-sub">Estimated: Nov 10, 2026 • 45,500 mi</span>
-                    </div>
-                    <span className="dc-item-arrow">›</span>
-                  </div>
-
-                  <div className="dc-service-item" onClick={() => navigate('/maintenance')}>
-                    <div className="dc-service-icon slate">🛑</div>
-                    <div className="dc-service-info">
-                      <div className="dc-service-top">
-                        <span className="dc-service-name">Brake Inspection</span>
-                        <span className="dc-status-pill amber">Due in 4,000 mi</span>
-                      </div>
-                      <span className="dc-service-sub">Estimated: Dec 15, 2026 • 47,000 mi</span>
-                    </div>
-                    <span className="dc-item-arrow">›</span>
-                  </div>
-                </div>
-              )}
+              
 
               {/* Recent Maintenance Section */}
-              <div className="dc-section-header" style={{ marginTop: '28px' }}>
+              <div className="dc-section-header">
                 <h2>Recent Maintenance</h2>
                 <span className="dc-view-all" onClick={() => navigate('/maintenance')} style={{ cursor: 'pointer' }}>View All →</span>
               </div>
 
-              {vehicles.length === 0 ? (
-                <div className="dc-empty-state-card small">
-                  <div className="dc-empty-icon-small">📋</div>
-                  <h4>No service records</h4>
-                  <p>Completed repairs and logged services will show up here.</p>
-                </div>
-              ) : (
-                <div className="dc-service-list recent">
-                  <div className="dc-service-item" onClick={() => navigate('/maintenance')}>
-                    <div className="dc-service-icon green">✓</div>
-                    <div className="dc-service-info">
-                      <div className="dc-service-top">
-                        <span className="dc-service-name">Oil Change</span>
-                        <span className="dc-service-price">$89.99</span>
-                      </div>
-                      <span className="dc-service-sub">Sep 15, 2026 • 42,000 mi • Valvoline</span>
-                    </div>
-                    <span className="dc-item-arrow">›</span>
-                  </div>
+              {maintenanceLoading ? (
+  <div className="dc-empty-state-card small">
+    <p>Loading maintenance records...</p>
+  </div>
+) : maintenanceRecords.length === 0 ? (
+  <div className="dc-empty-state-card small">
+    <div className="dc-empty-icon-small">📋</div>
+    <h4>No service records</h4>
+    <p>Completed repairs and logged services will show up here.</p>
+  </div>
+) : (
+  <div className="dc-service-list recent">
+    {maintenanceRecords.slice(0, 3).map((record) => (
+      <div
+        key={`${record.vehicleId}-${record.id}`}
+        className="dc-service-item"
+        onClick={() => navigate('/maintenance')}
+      >
+        <div className="dc-service-icon green">✓</div>
 
-                  <div className="dc-service-item" onClick={() => navigate('/maintenance')}>
-                    <div className="dc-service-icon blue">🔧</div>
-                    <div className="dc-service-info">
-                      <div className="dc-service-top">
-                        <span className="dc-service-name">Brake Pads (Front)</span>
-                        <span className="dc-service-price">$350.00</span>
-                      </div>
-                      <span className="dc-service-sub">Aug 2, 2026 • 39,400 mi • Local Shop</span>
-                    </div>
-                    <span className="dc-item-arrow">›</span>
-                  </div>
-                </div>
-              )}
+        <div className="dc-service-info">
+          <div className="dc-service-top">
+            <span className="dc-service-name">
+              {record.service_type || record.title || 'Maintenance Service'}
+            </span>
+
+            <span className="dc-service-price">
+              {formatMoney(record.cost)}
+            </span>
+          </div>
+
+          <span className="dc-service-sub">
+            {record.service_date
+              ? formatServiceDate(record.service_date)
+              : 'Date unavailable'}
+            {' • '}
+            {record.vehicleName}
+            {record.mileage != null &&
+              ` • ${Number(record.mileage).toLocaleString()} mi`}
+          </span>
+        </div>
+
+        <span className="dc-item-arrow">›</span>
+      </div>
+    ))}
+  </div>
+)} 
             </div>
 
             {/* COLUMN 3: Community Feed */}
             <div className="dc-grid-col">
               <div className="dc-section-header">
 
-                <h2>Community Feed</h2>
+                <h2>Trending Community Posts</h2>
                 
-                <Link to="/community" className="dc-view-all">
+                <Link to="/community" state={{ tab: "trending" }} className="dc-view-all">
                 View All →
                 </Link>
               </div>
 
-              {/* Feed Card 1 */}
-              <div className="dc-feed-card">
-                <div className="dc-feed-header">
-                  <img 
-                    src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80" 
-                    alt="Daniel R." 
-                    className="dc-feed-avatar"
-                  />
-                  <div className="dc-feed-user">
-                    <span className="dc-feed-name">Daniel R.</span>
-                    <span className="dc-feed-time">2h ago</span>
+              {postsLoading ? (
+                <div className="dc-empty-state-card small">
+                  <h4>Loading trending posts...</h4>
+                </div>
+              ) : posts.length === 0 ? (
+                <div className="dc-empty-state-card small">
+                  <div className="dc-empty-icon-small">💬</div>
+                  <h4>No community posts yet</h4>
+                  <p>Share maintenance tips or ask questions in the Community tab.</p>
+                </div>
+              ) : (
+                posts.map((post) => (
+                  <div key={post.id} className="dc-feed-card">
+                    <div className="dc-feed-header">
+                      {post.avatar_url ? (
+                        <img
+                          src={post.avatar_url}
+                          alt={post.username}
+                          className="dc-feed-avatar"
+                        />
+                      ) : (
+                        <div className="dc-feed-avatar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#e2e8f0', fontWeight: 700, color: '#334155' }}>
+                          {(post.username || 'U')[0].toUpperCase()}
+                        </div>
+                      )}
+                      <div className="dc-feed-user">
+                        <span className="dc-feed-name">{post.username}</span>
+                        <span className="dc-feed-time">
+                          {post.created_at
+                            ? new Date(post.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                            : 'Recently'}
+                          {post.vehicle_make ? ` • ${post.vehicle_year || ''} ${post.vehicle_make} ${post.vehicle_model || ''}`.trimEnd() : ''}
+                        </span>
+                      </div>
+                      {post.topic && <span className="dc-tag">{post.topic}</span>}
+                    </div>
+                    {post.body && <p className="dc-feed-text">{post.body}</p>}
+                    {post.image_url && (
+                      <div className="dc-feed-img-wrapper">
+                        <img
+                          src={post.image_url}
+                          alt={post.topic || 'Community post'}
+                          className="dc-feed-img"
+                        />
+                      </div>
+                    )}
+                    <div className="dc-feed-footer">
+                      <div className="dc-feed-actions">
+                        <button className="dc-feed-btn" onClick={() => navigate('/community')}>
+                          ❤️ <span>{post.like_count ?? 0}</span>
+                        </button>
+                        <button className="dc-feed-btn" onClick={() => navigate('/community')}>
+                          💬 <span>{post.comment_count ?? 0}</span>
+                        </button>
+                      </div>
+                      <button className="dc-feed-btn" onClick={() => navigate('/community')}>
+                        View →
+                      </button>
+                    </div>
                   </div>
-                  <button className="dc-options-btn">•••</button>
-                </div>
-                <p className="dc-feed-text">
-                  Just installed new tires on my WRX! Huge difference in handling. Highly recommend the Michelin Pilot Sport 4S. 🏎️
-                </p>
-                <div className="dc-feed-img-wrapper">
-                  <img 
-                    src="https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?w=600&auto=format&fit=crop&q=80" 
-                    alt="Blue Subaru WRX" 
-                    className="dc-feed-img"
-                  />
-                </div>
-                <div className="dc-feed-footer">
-                  <div className="dc-feed-actions">
-                    <button className="dc-feed-btn">❤️ <span>24</span></button>
-                    <button className="dc-feed-btn">💬 <span>8</span></button>
-                  </div>
-                  <button className="dc-feed-btn">🔖</button>
-                </div>
-              </div>
-
-              {/* Feed Card 2 */}
-              <div className="dc-feed-card">
-                <div className="dc-feed-header">
-                  <img 
-                    src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80" 
-                    alt="Maria S." 
-                    className="dc-feed-avatar"
-                  />
-                  <div className="dc-feed-user">
-                    <span className="dc-feed-name">Maria S.</span>
-                    <span className="dc-feed-time">5h ago</span>
-                  </div>
-                  <button className="dc-options-btn">•••</button>
-                </div>
-                <p className="dc-feed-text">
-                  Any recommendations for brake pads for a 2019 Toyota Corolla? Looking for something reliable but not too expensive.
-                </p>
-                <div className="dc-feed-footer">
-                  <div className="dc-feed-actions">
-                    <button className="dc-feed-btn">❤️ <span>5</span></button>
-                    <button className="dc-feed-btn">💬 <span>12</span></button>
-                  </div>
-                  <button className="dc-feed-btn">🔖</button>
-                </div>
-              </div>
+                ))
+              )}
             </div>
           </section>
         </div>
-      </main>
+      </div>
 
       {/* ===================== ADD VEHICLE MODAL ===================== */}
       {isModalOpen && (
@@ -597,20 +709,20 @@ export default function Homepage() {
                 <input 
                   type="number" 
                   value={newVehicle.current_mileage}
+                  min = "0"
                   onChange={(e) => setNewVehicle({...newVehicle, current_mileage: e.target.value})}
                   placeholder="e.g. 42500"
                 />
               </div>
 
               <div className="dc-form-group">
-                <label>Image URL (Optional)</label>
-                <input 
-                  type="url" 
-                  value={newVehicle.imageUrl}
-                  onChange={(e) => setNewVehicle({...newVehicle, imageUrl: e.target.value})}
-                  placeholder="Paste an image link or leave blank for automatic photo"
-                />
+                <label>Photo (Optional)</label>
+                <input type="file" accept="image/*" onChange={choosePhoto} />
+                {photoPreview && <img src={photoPreview} alt="Selected vehicle" className="dc-photo-preview" />}
+                <span className="dc-form-hint">JPG, PNG or HEIC, up to 10 MB. Leave blank for an automatic photo.</span>
               </div>
+
+              {addError && <p className="dc-form-error">{addError}</p>}
 
               <div className="dc-modal-actions">
                 <button 

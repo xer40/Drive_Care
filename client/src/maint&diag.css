@@ -356,6 +356,8 @@
 /* Vehicle Image */
 
 .maintenance-page .vehicle-image {
+  /* relative: lets the "Change photo" button sit over the image */
+  position: relative;
   width: 100%;
   height: 180px;
   overflow: hidden;
@@ -426,12 +428,7 @@
   color: #111827;
 }
 
-.maintenance-page .vehicle-details-button {
-  width: 100%;
-  margin-top: 20px;
-  background-color: #eff6ff;
-  color: #2563eb;
-}
+
 
 .maintenance-page .vehicle-details-button:hover {
   background-color: #dbeafe;
@@ -711,7 +708,7 @@
 }
 
 .maintenance-page .maintenance-stat-card:hover {
-  transform: translateY(-2px);
+  transform: none;
   border-color: #bfdbfe;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
 }
@@ -763,14 +760,7 @@
   margin: 0;
 }
 
-/* Arrow */
 
-.maintenance-page .stat-arrow {
-  color: #64748b;
-  font-size: 26px;
-  font-weight: 300;
-  margin-left: auto;
-}
 
 /* Responsive Design */
 
@@ -1635,4 +1625,47 @@
     align-items: stretch;
   }
 
+}
+
+/* =============================
+   CONNECTED DATA: extra chart colours and empty states
+============================= */
+
+.maintenance-page .legend-dot.engine {
+  background: #ef4444;
+}
+
+.maintenance-page .legend-dot.electrical {
+  background: #eab308;
+}
+
+.maintenance-page .costs-empty {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.maintenance-page .record-save-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ==========================================
+   SEARCH RESULT HIGHLIGHT
+   ========================================== */
+
+.maintenance-page .record-row-highlight {
+  animation: dcRecordHighlight 2.6s ease-out;
+}
+
+@keyframes dcRecordHighlight {
+  0% {
+    background-color: #dbeafe;
+  }
+  70% {
+    background-color: #eff6ff;
+  }
+  100% {
+    background-color: transparent;
+  }
 }

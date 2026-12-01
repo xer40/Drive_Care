@@ -1,4 +1,6 @@
-/* =Global */
+/* =========================================
+   GLOBAL
+========================================= */
 
 * {
   box-sizing: border-box;
@@ -8,7 +10,6 @@ html,
 body,
 #root {
   margin: 0;
-
   width: 100%;
   min-height: 100%;
 }
@@ -21,74 +22,96 @@ body {
     sans-serif;
 
   background-color: #f5f7fb;
-
   color: #1e293b;
 }
 
 
-/* App Layout */
+/* =========================================
+   APP LAYOUT
+========================================= */
 
 .dc-layout {
+  --bg-main: #f5f7fb;
+  --text-main: #1e293b;
+  --dc-topbar-height: 72px;
+
   width: 100%;
   min-height: 100vh;
 
-  background-color: #f5f7fb;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
 
 
-/* Main Content Area */
+/* =========================================
+   MAIN CONTENT AREA
+========================================= */
 
 .dc-layout > .dc-main {
   width: calc(100% - 72px);
-
-  min-height: 100vh;
+  min-height: calc(100vh - var(--dc-topbar-height));
 
   margin-left: 72px;
 
+  background-color: var(--bg-main);
+
   transition:
     margin-left 0.25s ease,
-    width 0.25s ease;
+    width 0.25s ease,
+    background-color 0.25s ease;
 }
 
 
-/* Sidebar Exapanded */
+/* =========================================
+   SIDEBAR EXPANDED
+========================================= */
 
 .dc-layout > .dc-sidebar:hover + .dc-main {
   width: calc(100% - 245px);
-
   margin-left: 245px;
 }
 
 
-/* Page Content */
+/* =========================================
+   PAGE CONTENT
+========================================= */
 
 .dc-page-content {
   width: 100%;
-
-  min-height: calc(100vh - 72px);
+  min-height: calc(100vh - var(--dc-topbar-height));
 
   padding: 24px 28px;
+
+  background-color: var(--bg-main);
+  color: var(--text-main);
+
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
 
 
-/* Responsive */
+/* =========================================
+   RESPONSIVE
+========================================= */
 
 @media (max-width: 700px) {
 
   .dc-layout > .dc-main {
     width: 100%;
-
     margin-left: 0;
   }
 
   .dc-layout > .dc-sidebar:hover + .dc-main {
     width: 100%;
-
     margin-left: 0;
   }
 
   .dc-page-content {
     padding: 16px;
   }
-
 }
