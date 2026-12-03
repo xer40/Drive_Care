@@ -185,29 +185,13 @@ return (
 
    </div>
 
-   <div className= "email-label">
-    <p> Email </p>
-   </div>
-
     <div className= "location-label">
     <p> Location </p>
    </div>
 
-   <div className = "email">
-      <p>{email}</p>
-    </div>
-
     </div>
 
     <div className = "bottom-part">
-       <svg className="email-icon"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor" >
-    <rect width="20" height="16" x="2" y="4" rx="2" />
-    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-  </svg>
-
     <svg className="location-icon"
           fill="none"
           viewBox= "0 0 24 24"
@@ -245,7 +229,7 @@ return (
     </div>
       
       <div>
-      <p className="account-info-subheader">Update your name, email, and password</p>
+      <p className="account-info-subheader">Update your name and password</p>
 
       </div>
 
