@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./maint&diag.css";
 import { authFetch } from "./auth.js";
+import { formatResetTime, useSubscription } from "./subscriptionContext.js";
 import DiagnosticsChat from "./DiagnosticsChat.jsx";
 import { VehiclePhoto, ChangePhotoButton } from "./VehiclePhoto.jsx";
 
@@ -68,6 +69,7 @@ function Maintenance() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const location = useLocation();
   const navigate = useNavigate();
+  const { subscription, openUpgradeModal } = useSubscription();
 
   // The logged-in user's vehicles from the database, and which one is selected
   const [vehicles, setVehicles] = useState([]);
@@ -483,7 +485,15 @@ const cancelRecord = () => {
 
           <div className="quick-diagnostics-header">
             <h2>Quick Diagnostics</h2>
-            <span className="diagnostics-icon">🤖</span>
+            <span className={`quick-quota-pill ${subscription.is_pro ? "pro" : subscription.limit_reached ? "limit" : "trial"}`}>
+              {subscription.is_pro
+                ? "👑 Pro"
+                : subscription.weekly_limit_reached
+                  ? `🔒 0/${subscription.weekly_limit ?? 10} wk`
+                  : subscription.daily_limit_reached
+                    ? `⏳ 0/${subscription.daily_limit ?? 3} today`
+                    : `${subscription.daily_remaining ?? 3}/${subscription.daily_limit ?? 3} today · ${subscription.weekly_remaining ?? 10}/${subscription.weekly_limit ?? 10} wk`}
+            </span>
           </div>
 
           <p className="quick-diagnostics-description">
@@ -491,11 +501,26 @@ const cancelRecord = () => {
             Describe the symptoms and let AI help.
           </p>
 
+          {!subscription.is_pro && subscription.daily_limit_reached && !subscription.weekly_limit_reached && (
+            <p className="quick-diagnostics-limit-note">
+              ⏳ Daily limit of {subscription.daily_limit ?? 3} prompts reached. Resets{" "}
+              <strong>{formatResetTime(subscription.daily_resets_at)}</strong> ({subscription.weekly_remaining ?? 0}/{subscription.weekly_limit ?? 10} left this week).
+            </p>
+          )}
+
+          {!subscription.is_pro && subscription.weekly_limit_reached && (
+            <p className="quick-diagnostics-limit-note">
+              🔒 Weekly limit of {subscription.weekly_limit ?? 10} prompts reached. Resets{" "}
+              <strong>{formatResetTime(subscription.weekly_resets_at)}</strong>.
+            </p>
+          )}
+
           <textarea
             className="quick-diagnostics-input"
             placeholder="e.g., My car makes a squeaking noise when braking..."
             value={quickMessage}
             onChange={(e) => setQuickMessage(e.target.value)}
+            disabled={!subscription.is_pro && subscription.limit_reached}
           />
 
           <div className="diagnostics-suggestions">
@@ -509,13 +534,32 @@ const cancelRecord = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            className="diagnostics-analyze-button"
-            onClick={() => openDiagnostics(quickMessage)}
-          >
-            ✨ Diagnose with AI
-          </button>
+          {!subscription.is_pro && subscription.limit_reached ? (
+            <div className="quick-limit-actions">
+              <button
+                type="button"
+                className="diagnostics-analyze-button"
+                onClick={() => openDiagnostics()}
+              >
+                📜 View Chat History
+              </button>
+              <button
+                type="button"
+                className="diagnostics-analyze-button upgrade"
+                onClick={() => openUpgradeModal(subscription.weekly_limit_reached ? "quick-diagnostics-weekly" : "quick-diagnostics-daily")}
+              >
+                👑 Upgrade to Pro — $3.99/mo
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="diagnostics-analyze-button"
+              onClick={() => openDiagnostics(quickMessage)}
+            >
+              ✨ Diagnose with AI
+            </button>
+          )}
 
         </div>
               

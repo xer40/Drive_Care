@@ -1494,3 +1494,50 @@
 .maintenance-page button:active {
   transform: none !important;
 }
+
+.maintenance-page .quick-quota-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.maintenance-page .quick-quota-pill.trial {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.maintenance-page .quick-quota-pill.pro {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.maintenance-page .quick-quota-pill.limit {
+  background: #fefce8;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.maintenance-page .quick-diagnostics-limit-note {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fefce8;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.maintenance-page .quick-limit-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.maintenance-page .diagnostics-analyze-button.upgrade {
+  background: linear-gradient(135deg, #2563eb, #0284c7);
+}

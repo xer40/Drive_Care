@@ -43,7 +43,10 @@ export const authFetch = async (path, { method = 'GET', body } = {}) => {
     window.location.assign('/')
   }
   if (!response.ok) {
-    throw new Error(data.message || data.error || `Request failed (${response.status})`)
+    const err = new Error(data.message || data.error || `Request failed (${response.status})`)
+    err.status = response.status
+    err.data = data
+    throw err
   }
   return data
 }

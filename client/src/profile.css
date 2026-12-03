@@ -423,3 +423,55 @@ body {
     font-size: 14px;
     color: #1f2937;
 }
+
+.membership-card {
+  width: 60%;
+  margin: 24px auto 0;
+  padding: 20px 24px;
+  border-radius: 14px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+}
+
+.membership-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #2563eb;
+  margin-bottom: 4px;
+}
+
+.membership-card-info h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #0f172a;
+}
+
+.membership-card-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.membership-btn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.membership-btn:hover {
+  background-color: #1d4ed8;
+}

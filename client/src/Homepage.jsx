@@ -30,6 +30,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { authFetch, getToken, getTokenPayload, isLoggedIn } from './auth.js';
 import { uploadVehiclePhoto } from './cloudinary.js';
 import { VehiclePhoto, ChangePhotoButton } from './VehiclePhoto.jsx';
+import { formatResetTime, useSubscription } from './subscriptionContext.js';
 import './Homepage.css';
 import { Link } from "react-router-dom";
 
@@ -37,6 +38,7 @@ import { Link } from "react-router-dom";
 export default function Homepage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { subscription, openUpgradeModal } = useSubscription();
   const garageRef = useRef(null);
   const handledSearchNonceRef = useRef(null);
 
@@ -86,6 +88,14 @@ export default function Homepage() {
   // Passes the main car too, if it's a saved one (sample cars aren't in the database)
   const askAi = (e) => {
     e.preventDefault();
+    if (!subscription.is_pro && subscription.weekly_limit_reached) {
+      openUpgradeModal('homepage');
+      return;
+    }
+    if (!subscription.is_pro && subscription.daily_limit_reached) {
+      navigate('/maintenance', { state: { tab: 'diagnostics' } });
+      return;
+    }
     const question = aiQuestion.trim();
     if (!question) return;
     navigate('/maintenance', {
@@ -324,16 +334,68 @@ const formatServiceDate = (date) =>
             <div className="dc-ai-card">
               <div className="dc-ai-header">
                 <div className="dc-ai-icon-badge">✨</div>
-                <div>
-                  <h3 className="dc-ai-title">Ask DriveCare AI</h3>
+                <div className="dc-ai-header-copy">
+                  <div className="dc-ai-title-row">
+                    <h3 className="dc-ai-title">Ask DriveCare AI</h3>
+                    <span className={`dc-ai-quota-pill ${subscription.is_pro ? 'pro' : subscription.limit_reached ? 'limit' : 'trial'}`}>
+                      {subscription.is_pro
+                        ? '👑 Pro · Unlimited'
+                        : subscription.weekly_limit_reached
+                          ? `🔒 0/${subscription.weekly_limit ?? 10} wk left`
+                          : subscription.daily_limit_reached
+                            ? `⏳ 0/${subscription.daily_limit ?? 3} today · ${subscription.weekly_remaining ?? 0}/${subscription.weekly_limit ?? 10} wk`
+                            : `✨ ${subscription.daily_remaining ?? 3}/${subscription.daily_limit ?? 3} today · ${subscription.weekly_remaining ?? 10}/${subscription.weekly_limit ?? 10} wk`}
+                    </span>
+                  </div>
                   <p className="dc-ai-subtitle">
                     Get instant answers about maintenance, repairs, and your specific vehicle.
                   </p>
                 </div>
               </div>
 
-              {/* A form so both the → button and the Enter key send the question */}
-              <form className="dc-ai-input-wrapper" onSubmit={askAi}>
+              {!subscription.is_pro && subscription.limit_reached ? (
+                <div className="dc-ai-paywall">
+                  {subscription.daily_limit_reached && !subscription.weekly_limit_reached ? (
+                    <p>
+                      ⏳ <strong>Daily limit reached</strong> ({subscription.daily_used}/{subscription.daily_limit ?? 3} today).
+                      Resets <strong>{formatResetTime(subscription.daily_resets_at)}</strong> ({subscription.weekly_remaining}/{subscription.weekly_limit ?? 10} weekly left).
+                      Upgrade to <strong>DriveCare Pro ($3.99/mo)</strong> anytime for unlimited AI.
+                    </p>
+                  ) : (
+                    <p>
+                      🔒 <strong>Weekly limit reached</strong> ({subscription.weekly_used}/{subscription.weekly_limit ?? 10} this week).
+                      Resets <strong>{formatResetTime(subscription.weekly_resets_at)}</strong>.
+                      Upgrade to <strong>DriveCare Pro ($3.99/mo)</strong> for unlimited answers.
+                    </p>
+                  )}
+                  <div className="dc-ai-paywall-actions">
+                    <button
+                      type="button"
+                      className="dc-ai-upgrade-btn"
+                      onClick={() => openUpgradeModal(subscription.weekly_limit_reached ? 'homepage-weekly' : 'homepage-daily')}
+                    >
+                      👑 Upgrade — $3.99/mo
+                    </button>
+                    <button
+                      type="button"
+                      className="dc-ai-plans-btn"
+                      onClick={() => navigate('/maintenance', { state: { tab: 'diagnostics' } })}
+                    >
+                      Chat History
+                    </button>
+                    <button
+                      type="button"
+                      className="dc-ai-plans-btn"
+                      onClick={() => navigate('/pricing')}
+                    >
+                      View Plans
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* A form so both the → button and the Enter key send the question */}
+                  <form className="dc-ai-input-wrapper" onSubmit={askAi}>
                 <input 
                   type="text" 
                   placeholder={vehicles.length > 0 ? `Ask a question about your ${vehicles[0].make}...` : "Ask a question about your car..."}
@@ -357,6 +419,8 @@ const formatServiceDate = (date) =>
                   </button>
                 ))}
               </div>
+                </>
+              )}
             </div>
           </section>
 

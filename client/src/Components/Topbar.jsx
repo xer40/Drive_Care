@@ -5,6 +5,7 @@ import {
   getTokenPayload,
   isLoggedIn,
 } from "../auth.js"
+import { useSubscription } from "../subscriptionContext.js"
 
 import "../Styles/topbar.css"
 
@@ -43,6 +44,10 @@ const PAGE_TERMS = [
   "diagnose issue",
   "profile",
   "home",
+  "pricing",
+  "upgrade",
+  "subscription",
+  "pro",
 ]
 
 const QUICK_PAGES = [
@@ -133,6 +138,14 @@ const QUICK_PAGES = [
     keywords: "profile account user settings",
     to: "/profile",
   },
+  {
+    id: "page-pricing",
+    title: "DriveCare Pro & Pricing",
+    subtitle: "3/day · 10/week free AI prompts, or $3.99/mo unlimited",
+    icon: "👑",
+    keywords: "pricing upgrade subscription pro plan 3.99",
+    to: "/pricing",
+  },
 ]
 
 const readRecentSearches = () => {
@@ -209,6 +222,7 @@ const renderHighlighted = (text, query) => {
 function Topbar() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { subscription, openUpgradeModal } = useSubscription()
 
   const userPayload = getTokenPayload()
   const displayName = userPayload?.username || "User"
@@ -858,6 +872,28 @@ function Topbar() {
 
       {/* Right Side */}
       <div className="dc-topbar-actions">
+        {loggedIn && (
+          <button
+            type="button"
+            className={`dc-plan-pill ${subscription.is_pro ? "pro" : subscription.limit_reached ? "limit" : "trial"}`}
+            onClick={() => {
+              if (!subscription.is_pro && subscription.weekly_limit_reached) {
+                openUpgradeModal("topbar")
+              } else {
+                navigate("/pricing")
+              }
+            }}
+          >
+            {subscription.is_pro
+              ? "👑 Pro"
+              : subscription.weekly_limit_reached
+                ? "👑 Upgrade · $3.99/mo"
+                : subscription.daily_limit_reached
+                  ? "⏳ Daily Limit · 0/3"
+                  : `✨ ${subscription.daily_remaining ?? 3}/${subscription.daily_limit ?? 3} Today`}
+          </button>
+        )}
+
         <div
           className="dc-user-profile"
           onClick={() => navigate("/profile")}
