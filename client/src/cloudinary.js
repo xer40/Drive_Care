@@ -1,3 +1,28 @@
+/**
+ * Uploads car and post photos from the browser straight to Cloudinary and builds resized image links.
+ *
+ * **Module name:** client/cloudinary  
+ * **Programmer(s):** Daniel Ray  
+ * **Date:** 2026-10-28
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `checkPhotoFile(file)` -> error message string, or '' if the file is an allowed image under the size
+ *   limit.
+ * - `uploadVehiclePhoto(file)`, `uploadPostPhoto(file)` -> Promise of the uploaded image URL (asks the
+ *   backend for a signature first).
+ * - `sizedPhoto(url, width, height)` -> URL of a cropped copy; `framedPhoto(url, width, height)` -> the same,
+ *   but photos smaller than that size are never enlarged.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Signed direct upload: the server signs, the browser uploads. Resizing is done by Cloudinary URL
+ * transformations so pages never download full-size photos.
+ *
+ * @module client/cloudinary
+ * @author Daniel Ray
+ * @since 2026-10-28
+ */
 import { authFetch } from './auth.js'
 
 // Photos (cars and community posts) go straight from the browser to Cloudinary. The backend first gives us a
@@ -41,11 +66,11 @@ export const uploadVehiclePhoto = (file) => uploadPhoto(file, '/api/vehicles/pho
 
 export const uploadPostPhoto = (file) => uploadPhoto(file, '/api/posts/photo-upload')
 
-// Asks Cloudinary for a copy no wider than maxWidth, keeping the whole picture (no cropping), in the best format
-// for the browser. For photos shown at their natural shape, like post photos
-export const limitedPhoto = (url, maxWidth) => {
+// Like sizedPhoto, but never enlarges: photos smaller than width x height come back at their original size,
+// so the page can show them as they are instead of blown up and blurry
+export const framedPhoto = (url, width, height) => {
   if (!url || !url.includes('res.cloudinary.com') || !url.includes('/image/upload/')) return url
-  return url.replace('/image/upload/', `/image/upload/c_limit,w_${maxWidth},f_auto,q_auto/`)
+  return url.replace('/image/upload/', `/image/upload/c_lfill,g_auto,w_${width},h_${height},f_auto,q_auto/`)
 }
 
 // Asks Cloudinary for a copy cropped to the size it's shown at, in the best format for the browser,

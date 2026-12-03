@@ -1,8 +1,37 @@
+/**
+ * Community page: a feed of posts from other owners with topics, photos, likes and comments.
+ *
+ * **Module name:** client/Pages/community  
+ * **Programmer(s):** Angel Saavedra, Daniel Ray  
+ * **Date:** 2026-10-12 (last updated 2026-10-28)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `Community()`: loads posts, the user's vehicles and popular topics.
+ * - `handleCreatePost(event)`: uploads an optional photo, then POSTs `{ topic, body, vehicle_id,
+ *   image_url }` to `/api/posts`.
+ * - `handleLike(post)`: PUT or DELETE `/api/posts/:id/like` and updates the count.
+ * - `toggleComments(postId)`, `changeCommentCount(postId, change)`, `handleChoosePhoto(event)`,
+ *   `removePhoto()`.
+ *
+ * **Important data structures:**
+ *
+ * `posts` array; `openComments` array of post ids; `TOPICS` list used for the form and filter.
+ *
+ * @module client/Pages/community
+ * @author Angel Saavedra, Daniel Ray
+ * @since 2026-10-12 (last updated 2026-10-28)
+ */
 import { useEffect, useRef, useState } from "react"
 import { authFetch } from "../auth.js"
-import { checkPhotoFile, limitedPhoto, uploadPostPhoto } from "../cloudinary.js"
+import { checkPhotoFile, framedPhoto, uploadPostPhoto } from "../cloudinary.js"
 import PostComments from "../Components/PostComments.jsx"
 import "../Styles/community.css"
+
+// Every post photo is shown in the same 16:9 frame, up to ~900px wide. High-resolution (Retina) screens need
+// about twice the pixels to look sharp, so ask Cloudinary for a bigger copy there. Uploads are capped at 1600px
+const POST_PHOTO_WIDTH = Math.min(Math.round(900 * (window.devicePixelRatio || 1)), 1600)
+const POST_PHOTO_HEIGHT = Math.round((POST_PHOTO_WIDTH * 9) / 16)
 
 // Topics a post can have. Used for the post form and the Explore filter, so every post's topic
 // is one people can filter by. The API matches topics ignoring capitals
@@ -597,12 +626,27 @@ function Community() {
 
                 {post.image_url && (
 
-                  <img
-                    src={limitedPhoto(post.image_url, 900)}
-                    alt="Community post"
-                    className="community-post-image"
-                    loading="lazy"
-                  />
+                  // The --photo variable lets the frame show a blurred copy behind photos too small to fill it
+                  <div
+                    className="community-post-photo"
+                    style={{ "--photo": `url("${framedPhoto(post.image_url, POST_PHOTO_WIDTH, POST_PHOTO_HEIGHT)}")` }}
+                  >
+                    <img
+                      src={framedPhoto(post.image_url, POST_PHOTO_WIDTH, POST_PHOTO_HEIGHT)}
+                      alt="Community post"
+                      className="community-post-image"
+                      loading="lazy"
+                      // A photo smaller than the frame would be stretched blurry, so it's shown at its real size instead
+                      onLoad={(event) => {
+                        const image = event.currentTarget
+                        const frame = image.parentElement
+                        frame.classList.toggle(
+                          "small-photo",
+                          image.naturalWidth < frame.clientWidth || image.naturalHeight < frame.clientHeight
+                        )
+                      }}
+                    />
+                  </div>
 
                 )}
 
