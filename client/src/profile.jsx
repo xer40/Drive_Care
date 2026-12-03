@@ -13,7 +13,9 @@ export default function Profile() {
   const[accOpen, setAccOpen] = useState(false)
   const[privOpen, setPrivOpen] = useState(false)
   
-  const userPayload = getTokenPayload()
+  const userPayload = getTokenPayload();
+
+  const display = userPayload?.display_name || "Not set yet"
   
   const username = userPayload?.username || "User"
   const [email, setEmail] = useState( userPayload?.email || "No email set");
