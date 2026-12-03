@@ -189,12 +189,16 @@ return (
           <h3>
             {subscription.is_pro
               ? '👑 DriveCare Pro — $3.99 USD/month'
-              : `✨ Free Trial — ${subscription.prompts_remaining}/${subscription.free_limit} free AI prompts left`}
+              : subscription.weekly_limit_reached
+                ? '🔒 Free Tier — Weekly limit reached (10/10 used)'
+                : subscription.daily_limit_reached
+                  ? `⏳ Free Tier — Daily limit reached (${subscription.weekly_remaining ?? 0}/10 left this week)`
+                  : `✨ Free Tier — ${subscription.daily_remaining ?? 3}/${subscription.daily_limit ?? 3} today · ${subscription.weekly_remaining ?? 10}/${subscription.weekly_limit ?? 10} this week`}
           </h3>
           <p>
             {subscription.is_pro
               ? 'Unlimited AI diagnostics unlocked across all your vehicles.'
-              : 'Get 3 free AI diagnostic prompts, then $3.99/month for unlimited AI access.'}
+              : 'Includes 3 free AI prompts per day (up to 10/week), or $3.99/month for unlimited AI access.'}
           </p>
         </div>
         <button

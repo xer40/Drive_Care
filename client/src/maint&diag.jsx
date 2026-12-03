@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./maint&diag.css";
 import { authFetch } from "./auth.js";
-import { useSubscription } from "./subscriptionContext.js";
+import { formatResetTime, useSubscription } from "./subscriptionContext.js";
 import DiagnosticsChat from "./DiagnosticsChat.jsx";
 import { VehiclePhoto, ChangePhotoButton } from "./VehiclePhoto.jsx";
 
@@ -481,7 +481,11 @@ const cancelRecord = () => {
             <span className={`quick-quota-pill ${subscription.is_pro ? "pro" : subscription.limit_reached ? "limit" : "trial"}`}>
               {subscription.is_pro
                 ? "👑 Pro"
-                : `${subscription.prompts_remaining}/${subscription.free_limit} free left`}
+                : subscription.weekly_limit_reached
+                  ? `🔒 0/${subscription.weekly_limit ?? 10} wk`
+                  : subscription.daily_limit_reached
+                    ? `⏳ 0/${subscription.daily_limit ?? 3} today`
+                    : `${subscription.daily_remaining ?? 3}/${subscription.daily_limit ?? 3} today · ${subscription.weekly_remaining ?? 10}/${subscription.weekly_limit ?? 10} wk`}
             </span>
           </div>
 
@@ -489,6 +493,20 @@ const cancelRecord = () => {
             Experiencing an issue with your vehicle?
             Describe the symptoms and let AI help.
           </p>
+
+          {!subscription.is_pro && subscription.daily_limit_reached && !subscription.weekly_limit_reached && (
+            <p className="quick-diagnostics-limit-note">
+              ⏳ Daily limit of {subscription.daily_limit ?? 3} prompts reached. Resets{" "}
+              <strong>{formatResetTime(subscription.daily_resets_at)}</strong> ({subscription.weekly_remaining ?? 0}/{subscription.weekly_limit ?? 10} left this week).
+            </p>
+          )}
+
+          {!subscription.is_pro && subscription.weekly_limit_reached && (
+            <p className="quick-diagnostics-limit-note">
+              🔒 Weekly limit of {subscription.weekly_limit ?? 10} prompts reached. Resets{" "}
+              <strong>{formatResetTime(subscription.weekly_resets_at)}</strong>.
+            </p>
+          )}
 
           <textarea
             className="quick-diagnostics-input"
@@ -510,13 +528,22 @@ const cancelRecord = () => {
           </div>
 
           {!subscription.is_pro && subscription.limit_reached ? (
-            <button
-              type="button"
-              className="diagnostics-analyze-button upgrade"
-              onClick={() => openUpgradeModal("quick-diagnostics")}
-            >
-              👑 Upgrade to Pro — $3.99/mo
-            </button>
+            <div className="quick-limit-actions">
+              <button
+                type="button"
+                className="diagnostics-analyze-button"
+                onClick={() => openDiagnostics()}
+              >
+                📜 View Chat History
+              </button>
+              <button
+                type="button"
+                className="diagnostics-analyze-button upgrade"
+                onClick={() => openUpgradeModal(subscription.weekly_limit_reached ? "quick-diagnostics-weekly" : "quick-diagnostics-daily")}
+              >
+                👑 Upgrade to Pro — $3.99/mo
+              </button>
+            </div>
           ) : (
             <button
               type="button"

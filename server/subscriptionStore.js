@@ -1,15 +1,20 @@
 const fs = require('fs');
 const path = require('path');
 
-const FREE_PROMPT_LIMIT = 3;
+const DAILY_PROMPT_LIMIT = 3;
+const WEEKLY_PROMPT_LIMIT = 10;
+const FREE_PROMPT_LIMIT = DAILY_PROMPT_LIMIT;
 const PRO_PRICE_MONTHLY = 3.99;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const DATA_DIR = path.join(__dirname, 'data');
 const STORE_PATH = path.join(DATA_DIR, 'subscriptions.json');
 
 const DEFAULT_ENTRY = () => ({
   plan: 'free',
-  promptsUsed: 0,
+  promptTimestamps: [],
   subscribedAt: null,
   renewsAt: null,
   cardLast4: null,
@@ -32,18 +37,67 @@ const writeStore = (store) => {
   fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
 };
 
-const formatSubscription = (entry) => {
+const pruneWeekTimestamps = (timestamps, now = Date.now()) => {
+  if (!Array.isArray(timestamps)) return [];
+  return timestamps
+    .map((ts) => Date.parse(ts))
+    .filter((ms) => Number.isFinite(ms) && now - ms < WEEK_MS)
+    .sort((a, b) => a - b)
+    .map((ms) => new Date(ms).toISOString());
+};
+
+const formatSubscription = (entry, now = Date.now()) => {
   const isPro = entry.plan === 'pro';
-  const promptsUsed = Math.max(0, Number(entry.promptsUsed || 0));
+  const recentWeek = (Array.isArray(entry.promptTimestamps) ? entry.promptTimestamps : [])
+    .map((ts) => Date.parse(ts))
+    .filter((ms) => Number.isFinite(ms) && now - ms < WEEK_MS)
+    .sort((a, b) => a - b);
+  const recentDay = recentWeek.filter((ms) => now - ms < DAY_MS);
+
+  const dailyUsed = recentDay.length;
+  const weeklyUsed = recentWeek.length;
+  const dailyRemaining = isPro ? null : Math.max(0, DAILY_PROMPT_LIMIT - dailyUsed);
+  const weeklyRemaining = isPro ? null : Math.max(0, WEEKLY_PROMPT_LIMIT - weeklyUsed);
+  const dailyLimitReached = !isPro && dailyUsed >= DAILY_PROMPT_LIMIT;
+  const weeklyLimitReached = !isPro && weeklyUsed >= WEEKLY_PROMPT_LIMIT;
+  const limitReached = dailyLimitReached || weeklyLimitReached;
+  const limitReason = isPro
+    ? null
+    : weeklyLimitReached
+      ? 'weekly'
+      : dailyLimitReached
+        ? 'daily'
+        : null;
+
+  const dailyResetsAt = recentDay.length > 0 ? new Date(recentDay[0] + DAY_MS).toISOString() : null;
+  const weeklyResetsAt = recentWeek.length > 0 ? new Date(recentWeek[0] + WEEK_MS).toISOString() : null;
+  const nextResetAt = limitReason === 'weekly'
+    ? weeklyResetsAt
+    : limitReason === 'daily'
+      ? dailyResetsAt
+      : null;
+
   return {
     plan: isPro ? 'pro' : 'free',
     is_pro: isPro,
     price_monthly: PRO_PRICE_MONTHLY,
     currency: 'USD',
-    free_limit: FREE_PROMPT_LIMIT,
-    prompts_used: promptsUsed,
-    prompts_remaining: isPro ? null : Math.max(0, FREE_PROMPT_LIMIT - promptsUsed),
-    limit_reached: !isPro && promptsUsed >= FREE_PROMPT_LIMIT,
+    daily_limit: DAILY_PROMPT_LIMIT,
+    weekly_limit: WEEKLY_PROMPT_LIMIT,
+    daily_used: dailyUsed,
+    weekly_used: weeklyUsed,
+    daily_remaining: dailyRemaining,
+    weekly_remaining: weeklyRemaining,
+    daily_limit_reached: dailyLimitReached,
+    weekly_limit_reached: weeklyLimitReached,
+    limit_reached: limitReached,
+    limit_reason: limitReason,
+    daily_resets_at: dailyResetsAt,
+    weekly_resets_at: weeklyResetsAt,
+    next_reset_at: nextResetAt,
+    free_limit: DAILY_PROMPT_LIMIT,
+    prompts_used: dailyUsed,
+    prompts_remaining: isPro ? null : Math.min(dailyRemaining, weeklyRemaining),
     subscribed_at: entry.subscribedAt || null,
     renews_at: entry.renewsAt || null,
     card_last4: entry.cardLast4 || null,
@@ -63,19 +117,22 @@ const getSubscription = (userId) => {
 const canUseAi = (userId) => {
   const subscription = getSubscription(userId);
   return {
-    allowed: subscription.is_pro || subscription.prompts_used < FREE_PROMPT_LIMIT,
+    allowed: subscription.is_pro || (!subscription.daily_limit_reached && !subscription.weekly_limit_reached),
     subscription,
   };
 };
 
-const incrementPromptUsage = (userId) => {
+const incrementPromptUsage = (userId, timestamp = new Date().toISOString()) => {
   const store = readStore();
   const key = String(userId);
   const entry = getEntry(store, userId);
-  entry.promptsUsed = Math.max(0, Number(entry.promptsUsed || 0)) + 1;
+  const now = Date.now();
+  const pruned = pruneWeekTimestamps(entry.promptTimestamps, now);
+  pruned.push(new Date(Date.parse(timestamp) || now).toISOString());
+  entry.promptTimestamps = pruneWeekTimestamps(pruned, now);
   store[key] = entry;
   writeStore(store);
-  return formatSubscription(entry);
+  return formatSubscription(entry, now);
 };
 
 const upgradeToPro = (userId, { cardLast4 = '4242', cardholderName = '' } = {}) => {
@@ -90,7 +147,7 @@ const upgradeToPro = (userId, { cardLast4 = '4242', cardholderName = '' } = {}) 
   entry.cardholderName = String(cardholderName || '').trim() || null;
   store[key] = entry;
   writeStore(store);
-  return formatSubscription(entry);
+  return formatSubscription(entry, now);
 };
 
 const cancelPro = (userId) => {
@@ -114,8 +171,13 @@ const resetTrial = (userId) => {
 };
 
 module.exports = {
+  DAILY_PROMPT_LIMIT,
+  WEEKLY_PROMPT_LIMIT,
   FREE_PROMPT_LIMIT,
   PRO_PRICE_MONTHLY,
+  DAY_MS,
+  WEEK_MS,
+  formatSubscription,
   getSubscription,
   canUseAi,
   incrementPromptUsage,

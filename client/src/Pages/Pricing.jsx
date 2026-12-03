@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useSubscription } from '../subscriptionContext.js'
+import { formatResetTime, useSubscription } from '../subscriptionContext.js'
 import '../Styles/pricing.css'
 
 const formatDate = (iso) => {
@@ -24,9 +24,12 @@ function Pricing() {
   const [busyAction, setBusyAction] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
 
-  const used = Math.min(subscription.prompts_used || 0, subscription.free_limit || 3)
-  const limit = subscription.free_limit || 3
-  const progressPct = Math.round((used / limit) * 100)
+  const dailyLimit = subscription.daily_limit || 3
+  const weeklyLimit = subscription.weekly_limit || 10
+  const dailyUsed = Math.min(subscription.daily_used ?? subscription.prompts_used ?? 0, dailyLimit)
+  const weeklyUsed = Math.min(subscription.weekly_used ?? 0, weeklyLimit)
+  const dailyPct = Math.round((dailyUsed / dailyLimit) * 100)
+  const weeklyPct = Math.round((weeklyUsed / weeklyLimit) * 100)
 
   const handleCancel = async () => {
     setBusyAction('cancel')
@@ -46,9 +49,9 @@ function Pricing() {
     setStatusMessage('')
     try {
       await resetTrial()
-      setStatusMessage('Free AI trial reset to 3 prompts.')
+      setStatusMessage('Free AI quota reset (3/day, 10/week).')
     } catch (err) {
-      setStatusMessage(err.message || 'Could not reset free trial.')
+      setStatusMessage(err.message || 'Could not reset free quota.')
     } finally {
       setBusyAction('')
     }
@@ -62,8 +65,8 @@ function Pricing() {
           <span className="dc-pricing-eyebrow">DRIVECARE AI MEMBERSHIP</span>
           <h1>Unlock Unlimited DriveCare AI</h1>
           <p>
-            Start with 3 free AI diagnostic prompts to test DriveCare Intelligence on your own vehicle.
-            Upgrade anytime for <strong>$3.99 USD/month</strong> for unlimited diagnostics.
+            Enjoy up to <strong>3 free AI prompts per day (10 per week)</strong> to diagnose issues on your vehicles.
+            Upgrade anytime for <strong>$3.99 USD/month</strong> for unlimited diagnostics without daily or weekly caps.
           </p>
         </div>
 
@@ -89,22 +92,45 @@ function Pricing() {
             <>
               <div className="dc-usage-top">
                 <span className={`dc-usage-badge ${subscription.limit_reached ? 'limit' : 'free'}`}>
-                  {subscription.limit_reached ? '🔒 Trial Limit Reached' : '✨ Free Trial'}
+                  {subscription.weekly_limit_reached
+                    ? '🔒 Weekly Limit Reached'
+                    : subscription.daily_limit_reached
+                      ? '⏳ Daily Limit Reached'
+                      : '✨ Free Quota'}
                 </span>
                 <span className="dc-usage-count">
-                  {used} of {limit} free prompts used
+                  {dailyUsed}/{dailyLimit} today · {weeklyUsed}/{weeklyLimit} week
                 </span>
               </div>
+
               <div className="dc-usage-bar" aria-hidden="true">
                 <div
-                  className={`dc-usage-bar-fill${subscription.limit_reached ? ' full' : ''}`}
-                  style={{ width: `${progressPct}%` }}
+                  className={`dc-usage-bar-fill${subscription.daily_limit_reached ? ' full' : ''}`}
+                  style={{ width: `${dailyPct}%` }}
                 />
               </div>
+
+              <div className="dc-usage-bar" aria-hidden="true">
+                <div
+                  className={`dc-usage-bar-fill${subscription.weekly_limit_reached ? ' full' : ''}`}
+                  style={{ width: `${weeklyPct}%` }}
+                />
+              </div>
+
               <p className="dc-usage-sub">
-                {subscription.limit_reached
-                  ? 'Upgrade to DriveCare Pro ($3.99/mo) to continue asking AI diagnostic questions.'
-                  : `${subscription.prompts_remaining} free AI ${subscription.prompts_remaining === 1 ? 'prompt' : 'prompts'} remaining before subscription is required.`}
+                {subscription.weekly_limit_reached ? (
+                  <>
+                    Weekly limit reached. Resets{' '}
+                    <strong>{formatResetTime(subscription.weekly_resets_at)}</strong>, or upgrade to DriveCare Pro ($3.99/mo).
+                  </>
+                ) : subscription.daily_limit_reached ? (
+                  <>
+                    Daily limit reached (3/3 today). Resets{' '}
+                    <strong>{formatResetTime(subscription.daily_resets_at)}</strong> ({subscription.weekly_remaining} weekly remaining), or upgrade anytime.
+                  </>
+                ) : (
+                  `${subscription.daily_remaining} left today (${subscription.weekly_remaining} left this week) before reset or upgrade.`
+                )}
               </p>
             </>
           )}
@@ -146,7 +172,7 @@ function Pricing() {
           <div className="dc-plan-header">
             <div>
               <h2>Free</h2>
-              <p className="dc-plan-tagline">Essential tracking &amp; AI trial</p>
+              <p className="dc-plan-tagline">Essential tracking &amp; daily AI allowance</p>
             </div>
             {!subscription.is_pro && <span className="dc-plan-pill">Current Plan</span>}
           </div>
@@ -160,8 +186,9 @@ function Pricing() {
             <li>✓ Unlimited vehicles in My Vehicles</li>
             <li>✓ Maintenance history logs &amp; expense charts</li>
             <li>✓ Full Community feed, posts &amp; comments</li>
-            <li>✓ <strong>3 free DriveCare AI</strong> diagnostic prompts</li>
-            <li className="muted">✕ Unlimited AI diagnostics &amp; follow-ups</li>
+            <li>✓ <strong>3 free AI prompts/day</strong> (up to <strong>10/week</strong>)</li>
+            <li>✓ Full AI Chat History access anytime</li>
+            <li className="muted">✕ Unlimited AI diagnostics without daily/weekly limits</li>
           </ul>
 
           <button
@@ -169,7 +196,9 @@ function Pricing() {
             className="dc-plan-btn secondary"
             onClick={() => navigate('/maintenance', { state: { tab: 'diagnostics' } })}
           >
-            {subscription.limit_reached ? 'Trial Used (0/3 Remaining)' : `Try Free AI (${subscription.prompts_remaining}/3 Left)`}
+            {subscription.limit_reached
+              ? 'Open AI Chat History →'
+              : `Try Free AI (${subscription.daily_remaining}/${dailyLimit} Today)`}
           </button>
         </article>
 
@@ -193,6 +222,7 @@ function Pricing() {
           <ul className="dc-plan-features">
             <li>✓ Everything in the Free plan</li>
             <li>✓ <strong>Unlimited DriveCare AI</strong> diagnostic prompts</li>
+            <li>✓ No daily (3/day) or weekly (10/week) caps</li>
             <li>✓ Full service history &amp; reminder cross-checking</li>
             <li>✓ Multi-vehicle AI troubleshooting context</li>
             <li>✓ Cancel anytime with one click</li>
@@ -222,7 +252,7 @@ function Pricing() {
       <section className="dc-pricing-demo-bar">
         <div>
           <strong>Demo Testing Controls</strong>
-          <span>Reset your account back to the 3-prompt free trial anytime to re-test the paywall flow.</span>
+          <span>Reset your daily (3/day) and weekly (10/week) AI prompt counters anytime to re-test the limit flow.</span>
         </div>
         <button
           type="button"
@@ -230,7 +260,7 @@ function Pricing() {
           onClick={handleResetTrial}
           disabled={busyAction === 'reset'}
         >
-          {busyAction === 'reset' ? 'Resetting...' : '↻ Reset 3-Prompt Free Trial'}
+          {busyAction === 'reset' ? 'Resetting...' : '↻ Reset Free AI Quota'}
         </button>
       </section>
     </div>

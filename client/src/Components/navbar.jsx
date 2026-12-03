@@ -27,7 +27,11 @@ function Navbar() {
 
   const unlockSub = subscription.is_pro
     ? "Active · Unlimited AI"
-    : `${subscription.prompts_remaining ?? 0}/${subscription.free_limit ?? 3} free AI left · $3.99/mo`
+    : subscription.weekly_limit_reached
+      ? "Weekly limit (10/10) · $3.99/mo"
+      : subscription.daily_limit_reached
+        ? `Daily limit (0/3) · ${subscription.weekly_remaining ?? 0}/10 wk`
+        : `${subscription.daily_remaining ?? 3}/${subscription.daily_limit ?? 3} today · ${subscription.weekly_remaining ?? 10}/${subscription.weekly_limit ?? 10} wk`
 
   return (
     <aside className="dc-sidebar">

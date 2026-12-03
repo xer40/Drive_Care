@@ -30,7 +30,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { authFetch, getToken, getTokenPayload, isLoggedIn, logout } from './auth.js';
 import { uploadVehiclePhoto } from './cloudinary.js';
 import { VehiclePhoto, ChangePhotoButton } from './VehiclePhoto.jsx';
-import { useSubscription } from './subscriptionContext.js';
+import { formatResetTime, useSubscription } from './subscriptionContext.js';
 import './Homepage.css';
 import { Link } from "react-router-dom";
 
@@ -89,8 +89,12 @@ export default function Homepage() {
   // Passes the main car too, if it's a saved one (sample cars aren't in the database)
   const askAi = (e) => {
     e.preventDefault();
-    if (!subscription.is_pro && subscription.limit_reached) {
+    if (!subscription.is_pro && subscription.weekly_limit_reached) {
       openUpgradeModal('homepage');
+      return;
+    }
+    if (!subscription.is_pro && subscription.daily_limit_reached) {
+      navigate('/maintenance', { state: { tab: 'diagnostics' } });
       return;
     }
     const question = aiQuestion.trim();
@@ -340,9 +344,11 @@ const formatServiceDate = (date) =>
                     <span className={`dc-ai-quota-pill ${subscription.is_pro ? 'pro' : subscription.limit_reached ? 'limit' : 'trial'}`}>
                       {subscription.is_pro
                         ? '👑 Pro · Unlimited'
-                        : subscription.limit_reached
-                          ? `🔒 0/${subscription.free_limit} free left`
-                          : `✨ ${subscription.prompts_remaining}/${subscription.free_limit} free left`}
+                        : subscription.weekly_limit_reached
+                          ? `🔒 0/${subscription.weekly_limit ?? 10} wk left`
+                          : subscription.daily_limit_reached
+                            ? `⏳ 0/${subscription.daily_limit ?? 3} today · ${subscription.weekly_remaining ?? 0}/${subscription.weekly_limit ?? 10} wk`
+                            : `✨ ${subscription.daily_remaining ?? 3}/${subscription.daily_limit ?? 3} today · ${subscription.weekly_remaining ?? 10}/${subscription.weekly_limit ?? 10} wk`}
                     </span>
                   </div>
                   <p className="dc-ai-subtitle">
@@ -353,17 +359,33 @@ const formatServiceDate = (date) =>
 
               {!subscription.is_pro && subscription.limit_reached ? (
                 <div className="dc-ai-paywall">
-                  <p>
-                    You&apos;ve used all <strong>{subscription.free_limit} free AI prompts</strong>.
-                    Upgrade to <strong>DriveCare Pro ($3.99/mo)</strong> for unlimited answers.
-                  </p>
+                  {subscription.daily_limit_reached && !subscription.weekly_limit_reached ? (
+                    <p>
+                      ⏳ <strong>Daily limit reached</strong> ({subscription.daily_used}/{subscription.daily_limit ?? 3} today).
+                      Resets <strong>{formatResetTime(subscription.daily_resets_at)}</strong> ({subscription.weekly_remaining}/{subscription.weekly_limit ?? 10} weekly left).
+                      Upgrade to <strong>DriveCare Pro ($3.99/mo)</strong> anytime for unlimited AI.
+                    </p>
+                  ) : (
+                    <p>
+                      🔒 <strong>Weekly limit reached</strong> ({subscription.weekly_used}/{subscription.weekly_limit ?? 10} this week).
+                      Resets <strong>{formatResetTime(subscription.weekly_resets_at)}</strong>.
+                      Upgrade to <strong>DriveCare Pro ($3.99/mo)</strong> for unlimited answers.
+                    </p>
+                  )}
                   <div className="dc-ai-paywall-actions">
                     <button
                       type="button"
                       className="dc-ai-upgrade-btn"
-                      onClick={() => openUpgradeModal('homepage')}
+                      onClick={() => openUpgradeModal(subscription.weekly_limit_reached ? 'homepage-weekly' : 'homepage-daily')}
                     >
                       👑 Upgrade — $3.99/mo
+                    </button>
+                    <button
+                      type="button"
+                      className="dc-ai-plans-btn"
+                      onClick={() => navigate('/maintenance', { state: { tab: 'diagnostics' } })}
+                    >
+                      Chat History
                     </button>
                     <button
                       type="button"
@@ -463,7 +485,7 @@ const formatServiceDate = (date) =>
 </div>
           
 
-        <div className="dc-stat-card">
+        <div className="dc-stat-card" onClick={() => navigate('/maintenance')}>
               <div className="dc-stat-icon-wrapper pale-blue">
                 <span className="dc-currency-symbol">$</span>
               </div>

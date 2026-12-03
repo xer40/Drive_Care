@@ -37,12 +37,12 @@ router.post('/subscription/cancel', (req, res) => {
   });
 });
 
-// Reset the 3-prompt free trial for local demo/testing
+// Reset the free AI quota (3/day, 10/week) for local demo/testing
 router.post('/subscription/reset-trial', (req, res) => {
   const subscription = resetTrial(req.user.id);
   res.json({
     success: true,
-    message: 'Free AI trial reset to 3 prompts.',
+    message: 'Free AI quota reset (3/day, 10/week).',
     subscription,
   });
 });

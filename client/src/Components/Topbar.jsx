@@ -141,7 +141,7 @@ const QUICK_PAGES = [
   {
     id: "page-pricing",
     title: "DriveCare Pro & Pricing",
-    subtitle: "3 free AI prompts, then $3.99/mo unlimited",
+    subtitle: "3/day · 10/week free AI prompts, or $3.99/mo unlimited",
     icon: "👑",
     keywords: "pricing upgrade subscription pro plan 3.99",
     to: "/pricing",
@@ -877,7 +877,7 @@ function Topbar() {
             type="button"
             className={`dc-plan-pill ${subscription.is_pro ? "pro" : subscription.limit_reached ? "limit" : "trial"}`}
             onClick={() => {
-              if (!subscription.is_pro && subscription.limit_reached) {
+              if (!subscription.is_pro && subscription.weekly_limit_reached) {
                 openUpgradeModal("topbar")
               } else {
                 navigate("/pricing")
@@ -886,9 +886,11 @@ function Topbar() {
           >
             {subscription.is_pro
               ? "👑 Pro"
-              : subscription.limit_reached
+              : subscription.weekly_limit_reached
                 ? "👑 Upgrade · $3.99/mo"
-                : `✨ ${subscription.prompts_remaining}/${subscription.free_limit} Free AI`}
+                : subscription.daily_limit_reached
+                  ? "⏳ Daily Limit · 0/3"
+                  : `✨ ${subscription.daily_remaining ?? 3}/${subscription.daily_limit ?? 3} Today`}
           </button>
         )}
 

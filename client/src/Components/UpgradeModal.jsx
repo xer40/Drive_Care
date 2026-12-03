@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useSubscription } from '../subscriptionContext.js'
+import { formatResetTime, useSubscription } from '../subscriptionContext.js'
 import '../Styles/pricing.css'
 
 const formatCardNumber = (value) => {
@@ -119,7 +119,17 @@ function UpgradeModal() {
           <div className="dc-upgrade-body">
             {subscription.limit_reached && (
               <div className="dc-upgrade-limit-banner">
-                🔒 You&apos;ve used all <strong>{subscription.free_limit} free AI prompts</strong>. Subscribe to continue diagnosing with AI.
+                {subscription.daily_limit_reached && !subscription.weekly_limit_reached ? (
+                  <>
+                    ⏳ You&apos;ve reached your <strong>daily limit of {subscription.daily_limit ?? 3} free AI prompts</strong> (resets{' '}
+                    <strong>{formatResetTime(subscription.daily_resets_at)}</strong>). Subscribe to DriveCare Pro for unlimited AI diagnostics right now.
+                  </>
+                ) : (
+                  <>
+                    🔒 You&apos;ve reached your <strong>weekly limit of {subscription.weekly_limit ?? 10} free AI prompts</strong> (resets{' '}
+                    <strong>{formatResetTime(subscription.weekly_resets_at)}</strong>). Subscribe to continue diagnosing with AI.
+                  </>
+                )}
               </div>
             )}
 
