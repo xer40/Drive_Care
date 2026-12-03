@@ -33,7 +33,7 @@ body {
 .profile-section {
 
     justify-content: center;
-    margin-top: 100px;
+    margin-top: 270px;
     background-color: #fefdfd;
     border-radius: 15px;
     width: 860px;
@@ -129,7 +129,7 @@ body {
     font-size: 56px;
     font-weight: 700;
 
-    margin-top: 35px;
+    margin-top: 30px;
     margin-left: 30px;
 
 }
@@ -187,7 +187,7 @@ body {
 
     
     display: flex;
-    margin-top: 330px;
+    margin-top: 500px;
     background-color: #fefdfd;
     border-radius: 12px;
     width: 860px;
@@ -257,7 +257,7 @@ body {
     border-radius: 15px;
     left: 207px;
     position: relative;
-    top: 417px;
+    top: 590px;
     
     
 }
@@ -378,7 +378,7 @@ body {
     border: 3px solid #f1f3f7;
     margin-left: 207px;
     position: absolute;
-    margin-top: 420px;
+    margin-top: 600px;
 }
 
  .shield-icon {
@@ -422,7 +422,7 @@ body {
     border-radius: 15px;
     left: 207px;
     position: relative;
-    top: 507px;
+    top: 697px;
     
     
 }
@@ -458,7 +458,7 @@ body {
 }
 
 .membership-card {
-  width: 60%;
+  width: 860px;
   margin: 24px auto 0;
   padding: 20px 24px;
   border-radius: 14px;
@@ -470,6 +470,9 @@ body {
   justify-content: space-between;
   gap: 16px;
   text-align: left;
+  position: absolute;
+  bottom: 470px;
+  left: 307px;
 }
 
 .membership-eyebrow {
