@@ -326,6 +326,7 @@
 .community-post-options {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
 
   gap: 10px;
 
@@ -347,9 +348,36 @@
   cursor: pointer;
 }
 
-.community-post-button {
-  margin-left: auto;
+.community-post-submit {
+  position: relative;
+  margin-inline-start: auto;
+}
 
+.community-post-requirements {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  bottom: calc(100% + 6px);
+  width: max-content;
+  max-width: 180px;
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background-color: #fff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  color: #334155;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.community-post-submit:hover .community-post-requirements {
+  visibility: visible;
+}
+
+.community-post-button {
   padding: 9px 20px;
 
   border: none;
@@ -366,7 +394,7 @@
   transition: 0.2s ease;
 }
 
-.community-post-button:hover {
+.community-post-button:hover:not(:disabled) {
   background-color: #1d4ed8;
 }
 
@@ -561,6 +589,11 @@
   color: #b91c1c;
 }
 
+.community-create-post .community-post-error {
+  background-color: #991b1b;
+  color: #fff;
+}
+
 .community-post-editor {
   display: grid;
   gap: 8px;
@@ -740,17 +773,27 @@
    GUIDELINES
 ========================================= */
 
-.community-right ul {
-  padding-left: 18px;
-
+.community-guidelines-list {
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.community-right li {
-  margin-bottom: 10px;
+.community-guidelines-list li + li {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #edf2f7;
+}
 
+.community-guidelines-list strong {
+  display: block;
+  color: #1e293b;
+  font-size: 13px;
+}
+
+.community-guidelines-list p {
+  margin: 3px 0 0;
   color: #64748b;
-
   font-size: 13px;
   line-height: 1.5;
 }
@@ -787,14 +830,6 @@
 
   .community-tabs {
     overflow-x: auto;
-  }
-
-  .community-post-options {
-    flex-wrap: wrap;
-  }
-
-  .community-post-button {
-    margin-left: 0;
   }
 
 }
@@ -866,8 +901,18 @@
 .community-photo-button:disabled,
 .community-post-button:disabled {
   opacity: 0.6;
+}
 
+.community-photo-button:disabled {
   cursor: progress;
+}
+
+.community-post-submit:has(.community-post-button:disabled) {
+  cursor: not-allowed;
+}
+
+.community-post-button:disabled {
+  pointer-events: none;
 }
 
 /* Preview of the chosen photo, with a remove button in the corner */
@@ -989,33 +1034,8 @@
   font-size: 13px;
 }
 
-.community-comment-actions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.community-comment-actions button {
-
-  padding: 0;
-
-  border: none;
-
-  background: none;
-
-  color: #94a3b8;
-
-  font-size: 12px;
-
-  cursor: pointer;
-}
-
-.community-comment-actions button:first-child:hover:not(:disabled) {
-  color: #2563eb;
-}
-
-.community-comment-actions button:last-child:hover:not(:disabled) {
-  color: #dc2626;
+.community-comment-options {
+  margin-inline-start: auto;
 }
 
 .community-comment-body p {

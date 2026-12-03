@@ -25,15 +25,14 @@
  * @author Shafayat Ahmed Khan Chowdhury, Kevin Aguilar, Daniel Ray, Sopnel Saha, Angel Saavedra
  * @since 2026-10-19 (last updated 2026-11-13)
  */
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { authFetch, getToken, getTokenPayload, isLoggedIn, logout } from './auth.js';
+import { authFetch, getToken, getTokenPayload, isLoggedIn } from './auth.js';
 import { uploadVehiclePhoto } from './cloudinary.js';
 import { VehiclePhoto, ChangePhotoButton } from './VehiclePhoto.jsx';
 import './Homepage.css';
 import { Link } from "react-router-dom";
 
-const backend = import.meta.env.VITE_BACKEND_LINK || 'http://localhost:5001';
 
 export default function Homepage() {
   const navigate = useNavigate();
@@ -50,7 +49,7 @@ export default function Homepage() {
   const [maintenanceRecords, setMaintenanceRecords] = useState([]);
   const [maintenanceLoading, setMaintenanceLoading] = useState(true);
   const [posts, setPosts] = useState([]);
-  const [postsLoading, setPostsLoading] = useState(true);
+  const [postsLoading, setPostsLoading] = useState(() => Boolean(getToken()));
   const [aiQuestion, setAiQuestion] = useState('');
 
   // Modal State for adding a vehicle
@@ -117,10 +116,7 @@ export default function Homepage() {
   };
 
   useEffect(() => {
-    if (!getToken()) {
-      setPostsLoading(false);
-      return;
-    }
+    if (!getToken()) return;
 
     let ignore = false;
     authFetch('/api/posts?sort=trending&limit=3')
