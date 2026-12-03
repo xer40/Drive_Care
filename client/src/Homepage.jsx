@@ -421,7 +421,7 @@ const formatServiceDate = (date) =>
 </div>
           
 
-        <div className="dc-stat-card">
+        <div className="dc-stat-card" onClick={() => navigate('/maintenance')}>
               <div className="dc-stat-icon-wrapper pale-blue">
                 <span className="dc-currency-symbol">$</span>
               </div>

@@ -337,7 +337,7 @@
 
 .maintenance-page .maintenance-dashboard {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
   margin-bottom: 25px;
 }
@@ -429,11 +429,6 @@
 }
 
 
-
-.maintenance-page .vehicle-details-button:hover {
-  background-color: #dbeafe;
-}
-
 /* Responsive Design */
 
 @media (max-width: 1100px) {
@@ -441,133 +436,9 @@
     grid-template-columns: 1fr;
   }
 }
+
 /* ===================================
-   NEXT MAINTENANCE CARD
-=================================== */
-
-.maintenance-page .next-maintenance-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background-color: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 22px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-}
-
-/* Card Header */
-
-.maintenance-page .next-maintenance-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.maintenance-page .next-maintenance-header h2 {
-  font-size: 18px;
-  font-weight: 700;
-  color: #111827;
-  margin: 0;
-}
-
-.maintenance-page .maintenance-icon {
-  font-size: 22px;
-  background-color: #eff6ff;
-  padding: 10px;
-  border-radius: 12px;
-}
-
-/* Service Information */
-
-.maintenance-page .next-maintenance-content {
-  margin-top: 28px;
-}
-
-.maintenance-page .maintenance-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #64748b;
-}
-
-.maintenance-page .next-maintenance-content h3 {
-  font-size: 24px;
-  font-weight: 700;
-  color: #111827;
-  margin: 12px 0;
-}
-
-.maintenance-page .maintenance-due {
-  font-size: 14px;
-  color: #64748b;
-}
-
-.maintenance-page .maintenance-due strong {
-  color: #2563eb;
-}
-
-/* Progress Bar */
-
-.maintenance-page .maintenance-progress {
-  width: 100%;
-  height: 9px;
-  background-color: #e2e8f0;
-  border-radius: 20px;
-  overflow: hidden;
-  margin-top: 25px;
-}
-
-.maintenance-page .maintenance-progress-fill {
-  width: 80%;
-  height: 100%;
-  background-color: #2563eb;
-  border-radius: 20px;
-}
-
-/* Mileage */
-
-.maintenance-page .maintenance-mileage {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 10px;
-  font-size: 12px;
-  color: #64748b;
-}
-
-/* Reminder */
-
-.maintenance-page .maintenance-reminder {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background-color: #f8fafc;
-  padding: 14px;
-  border-radius: 10px;
-  margin-top: 30px;
-}
-
-.maintenance-page .maintenance-reminder p {
-  font-size: 13px;
-  line-height: 1.5;
-  color: #475569;
-}
-
-/* Schedule Button */
-
-.maintenance-page .maintenance-schedule-button {
-  width: 100%;
-  margin-top: auto;
-  padding: 12px;
-  background-color: #eff6ff;
-  color: #2563eb;
-}
-
-.maintenance-page .maintenance-schedule-button:hover {
-  background-color: #dbeafe;
-}
-/* ===================================
-   QUICK DIAGNOSTICS CARD
+  QUICK DIAGNOSTICS CARD
 =================================== */
 
 .maintenance-page .quick-diagnostics-card {
@@ -634,6 +505,7 @@
 
 .maintenance-page .diagnostics-suggestions {
   margin-top: 5px;
+  margin-bottom: 16px;
 }
 
 .maintenance-page .diagnostics-suggestions > span {
@@ -643,13 +515,16 @@
 }
 
 .maintenance-page .diagnostics-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
   margin-top: 12px;
+  width: 100%;
 }
 
 .maintenance-page .diagnostics-chips button {
+  width: 100%;
+  text-align: center;
   background-color: #f1f5f9;
   color: #475569;
   border: 1px solid #e2e8f0;
@@ -673,6 +548,8 @@
   padding: 13px;
   border-radius: 10px;
 }
+
+
 
 .maintenance-page .diagnostics-analyze-button:hover {
   background-color: #1d4ed8;
@@ -786,6 +663,9 @@
   padding: 20px;
   margin-bottom: 25px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 /* Header */
@@ -899,21 +779,6 @@
   color: #111827;
 }
 
-/* Actions */
-
-.maintenance-page .history-actions-button {
-  background: transparent;
-  color: #64748b;
-  border: none;
-  font-size: 18px;
-  padding: 5px;
-}
-
-.maintenance-page .history-actions-button:hover {
-  background-color: #eff6ff;
-  color: #2563eb;
-}
-
 /* Responsive */
 
 @media (max-width: 768px) {
@@ -921,34 +786,12 @@
     min-width: 700px;
   }
 }
-.maintenance-page .maintenance-bottom-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
 
-.maintenance-page .maintenance-history-section {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
 
-@media (max-width: 1000px) {
-  .maintenance-page .maintenance-bottom-grid {
-    grid-template-columns: 1fr;
-  }
-}
-/* ===================================
-   MAINTENANCE RIGHT COLUMN
-=================================== */
 
-.maintenance-page .maintenance-right-column {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
+
+
+
 
 /* ===================================
    MAINTENANCE COSTS CARD
@@ -983,16 +826,6 @@
   margin: 0;
 }
 
-.maintenance-page .costs-header select {
-  width: auto;
-  padding: 8px 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: white;
-  font-size: 12px;
-  color: #475569;
-  min-width: 110px;
-}
 
 /* ===================================
    DONUT CHART
@@ -1010,13 +843,7 @@
   min-width: 155px;
   border-radius: 50%;
 
-  background: conic-gradient(
-    #3b82f6 0% 18.7%,
-    #fb923c 18.7% 73.2%,
-    #22c55e 73.2% 87.1%,
-    #8b5cf6 87.1% 94.1%,
-    #94a3b8 94.1% 100%
-  );
+  background: #e2e8f0;
 
   display: flex;
   align-items: center;
@@ -1116,18 +943,6 @@
   margin-bottom: 8px;
 }
 
-.maintenance-page .common-view-all {
-  background: transparent;
-  color: #2563eb;
-  border: none;
-  padding: 6px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.maintenance-page .common-view-all:hover {
-  background: #eff6ff;
-}
 
 .maintenance-page .common-service-item {
   display: flex;
@@ -1668,4 +1483,14 @@
   100% {
     background-color: transparent;
   }
+}
+/* Disable button animations on Maintenance & Diagnostics */
+.maintenance-page button {
+  transition: none !important;
+  animation: none !important;
+}
+
+.maintenance-page button:hover,
+.maintenance-page button:active {
+  transform: none !important;
 }
