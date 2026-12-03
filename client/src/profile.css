@@ -83,16 +83,12 @@ body {
     top: 87px;
     left: 200px;
     font-family: inter;
-    font-size: 16px;
+    font-size: 28px;
+    font-weight: 700;
 }
 
-.email-icon {
-  position: absolute;
-  top: 150px;
-  left: 220px;
-  width: 22.5px;
-  height: 22.5px;
-  stroke-width: 2px;
+.username p {
+    margin: 0;
 }
 
 .location-icon {
@@ -125,15 +121,6 @@ body {
 
 }
 
-.email-label {
-
-    position: absolute;
-    bottom: 47px;
-    left: 252px;
-    font-size: 15px;
-    font-family: inter;
-}
-
 .location-label {
 
     position: absolute;
@@ -141,15 +128,6 @@ body {
     font-size: 15px;
     font-family: inter;
     left: 550px;
-
-}
-
-.email {
-
-    position: absolute;
-    font-size: 16.5px;
-    padding-left: 252px;
-    bottom: 30px;
 
 }
 

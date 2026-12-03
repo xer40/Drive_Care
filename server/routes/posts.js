@@ -91,6 +91,9 @@ router.post('/posts', async (req, res) => {
   requireFields(req.body, ['topic']);
   requirePhotoUrl(image_url, 'image_url');
   const topic = String(req.body.topic).trim();
+  if (isBlank(body) && isBlank(image_url)) {
+    throw new HttpError(400, 'Write something or add a photo.');
+  }
 
   // You can only tag one of your own vehicles
   if (!isBlank(vehicle_id)) await getOwnedVehicle(req.user.id, vehicle_id);

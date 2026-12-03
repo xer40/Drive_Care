@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useLocation, useSearchParams } from "react-router-dom"
 import { authFetch, getTokenPayload } from "../auth.js"
 import { checkPhotoFile, limitedPhoto, uploadPostPhoto } from "../cloudinary.js"
@@ -7,7 +7,9 @@ import "../Styles/community.css"
 
 // Topics a post can have. Used for the post form and the Explore filter, so every post's topic
 // is one people can filter by. The API matches topics ignoring capitals
+const DEFAULT_TOPIC = "General"
 const TOPICS = [
+  DEFAULT_TOPIC,
   "Maintenance",
   "Repairs",
   "Troubleshooting",
@@ -15,7 +17,6 @@ const TOPICS = [
   "Brakes",
   "Modifications",
   "Reviews",
-  "General",
 ]
 
 const TOPIC_ICONS = {
@@ -56,6 +57,37 @@ const matchesCommunityQuery = (post, query) => {
     .join(" ")
     .toLowerCase()
   return tokens.every((token) => haystack.includes(token))
+}
+
+function EntryOptions({ label, className = "", disabled, onEdit, onDelete }) {
+  const [confirming, setConfirming] = useState(false)
+
+  const runAction = (event, action) => {
+    event.currentTarget.closest("details").open = false
+    setConfirming(false)
+    action()
+  }
+
+  return (
+    <details className={`community-post-menu ${className}`}>
+      <summary aria-label={label} onClick={() => setConfirming(false)}>{"\u22ef"}</summary>
+      <div className="community-post-menu-items">
+        {confirming ? (
+          <>
+            <button type="button" onClick={() => setConfirming(false)}>Cancel</button>
+            <button type="button" disabled={disabled} onClick={(event) => runAction(event, onDelete)}>
+              Confirm delete
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" disabled={disabled} onClick={(event) => runAction(event, onEdit)}>Edit</button>
+            <button type="button" disabled={disabled} onClick={() => setConfirming(true)}>Delete</button>
+          </>
+        )}
+      </div>
+    </details>
+  )
 }
 
 function PostComments({ postId, now, onCountChange }) {
@@ -137,7 +169,7 @@ function PostComments({ postId, now, onCountChange }) {
 
   const deleteComment = async (commentId) => {
 
-    if (updating || !window.confirm("Delete this comment?")) return
+    if (updating) return
 
     setUpdating(true)
     setError("")
@@ -186,17 +218,16 @@ function PostComments({ postId, now, onCountChange }) {
                 <time className="community-timestamp" dateTime={comment.created_at || undefined}>{formatRelativeAge(comment.created_at, now)}</time>
 
                 {myId != null && String(comment.user_id) === String(myId) && edit?.id !== comment.id && (
-                  <div className="community-comment-actions">
-                    <button type="button" disabled={updating} onClick={() => {
+                  <EntryOptions
+                    label="Comment options"
+                    className="community-comment-options"
+                    disabled={updating}
+                    onEdit={() => {
                       setEdit({ id: comment.id, text: comment.body })
                       setError("")
-                    }}>
-                      Edit
-                    </button>
-                    <button type="button" disabled={updating} onClick={() => deleteComment(comment.id)}>
-                      Delete
-                    </button>
-                  </div>
+                    }}
+                    onDelete={() => deleteComment(comment.id)}
+                  />
                 )}
               </div>
 
@@ -304,12 +335,17 @@ function Community() {
 
   const [postText, setPostText] = useState("")
   const [selectedVehicleId, setSelectedVehicleId] = useState("")
-  const [selectedTopic, setSelectedTopic] = useState("")
+  const [selectedTopic, setSelectedTopic] = useState(DEFAULT_TOPIC)
 
   // Optional photo for the new post: the chosen file and a preview of it
   const [photoFile, setPhotoFile] = useState(null)
   const [photoPreview, setPhotoPreview] = useState("")
   const [posting, setPosting] = useState(false)
+  const postBody = postText.trim()
+  const hasPostContent = Boolean(postBody || photoFile)
+  const showPostRequirements = !posting && !hasPostContent
+  const [createPostError, setCreatePostError] = useState("")
+  const postTextRef = useRef(null)
   const photoInputRef = useRef(null)
 
   // Ids of posts whose comments are open
@@ -330,7 +366,7 @@ function Community() {
     refreshTrending()
   }
 
-  const [loading, setLoading] = useState(true)
+  const [completedRequest, setCompletedRequest] = useState(null)
   const [statusMessage, setStatusMessage] = useState("")
   const [postEdit, setPostEdit] = useState(null)
   const editPhotoInputRef = useRef(null)
@@ -368,12 +404,6 @@ function Community() {
   }, [state])
 
   useEffect(() => {
-    if (!highlightedPostId || loading) return
-    const card = document.querySelector(`[data-post-id="${highlightedPostId}"]`)
-    card?.scrollIntoView({ behavior: "smooth", block: "center" })
-  }, [highlightedPostId, loading, visiblePosts.length])
-
-  useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000)
     return () => window.clearInterval(timer)
   }, [])
@@ -391,16 +421,25 @@ function Community() {
   }, [])
 
 
-  useEffect(() => {
-    let ignore = false
+  const feedRequest = useMemo(() => {
     const params = new URLSearchParams()
     if (activeTopic) params.set("topic", activeTopic)
     if (showTrending) params.set("sort", "trending")
     if (showMyPosts && viewerId != null) params.set("user_id", String(viewerId))
     const query = params.toString()
+    return { url: query ? "/api/posts?" + query : "/api/posts" }
+  }, [activeTopic, showMyPosts, showTrending, viewerId])
+  const loading = completedRequest !== feedRequest
 
-    setLoading(true)
-    authFetch(query ? "/api/posts?" + query : "/api/posts")
+  useEffect(() => {
+    if (!highlightedPostId || loading) return
+    const card = document.querySelector(`[data-post-id="${highlightedPostId}"]`)
+    card?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }, [highlightedPostId, loading, visiblePosts.length])
+
+  useEffect(() => {
+    let ignore = false
+    authFetch(feedRequest.url)
       .then((data) => {
         if (ignore) return
         setPosts(data.posts || [])
@@ -412,11 +451,11 @@ function Community() {
         setStatusMessage("Unable to load community posts.")
       })
       .finally(() => {
-        if (!ignore) setLoading(false)
+        if (!ignore) setCompletedRequest(feedRequest)
       })
 
     return () => { ignore = true }
-  }, [activeTopic, showMyPosts, showTrending, viewerId])
+  }, [feedRequest])
 
 
   useEffect(() => {
@@ -453,14 +492,15 @@ function Community() {
 
     const problem = checkPhotoFile(file)
     if (problem) {
-      setStatusMessage(problem)
+      setCreatePostError(problem)
       return
     }
 
     if (photoPreview) URL.revokeObjectURL(photoPreview)
+    postTextRef.current.setCustomValidity("")
     setPhotoFile(file)
     setPhotoPreview(URL.createObjectURL(file))
-    setStatusMessage("")
+    setCreatePostError("")
   }
 
   const removePhoto = () => {
@@ -477,11 +517,12 @@ function Community() {
 
     event.preventDefault()
 
-    if (!postText.trim()) return
+    if (posting) return
 
-    // Every post needs a topic so it shows up under the right filter
-    if (!selectedTopic) {
-      setStatusMessage("Pick a topic for your post.")
+    setCreatePostError("")
+    if (!hasPostContent) {
+      postTextRef.current.setCustomValidity("Write something or add a photo.")
+      postTextRef.current.reportValidity()
       return
     }
 
@@ -496,7 +537,7 @@ function Community() {
       const data = await authFetch("/api/posts", {
         method: "POST",
         body: {
-          body: postText.trim(),
+          body: postBody || null,
           topic: selectedTopic,
           vehicle_id: selectedVehicleId || null,
           image_url: imageUrl,
@@ -519,9 +560,8 @@ function Community() {
 
       setPostText("")
       setSelectedVehicleId("")
-      setSelectedTopic("")
+      setSelectedTopic(DEFAULT_TOPIC)
       removePhoto()
-      setStatusMessage("")
       refreshTrending()
 
     } catch (error) {
@@ -531,7 +571,7 @@ function Community() {
         error.message
       )
 
-      setStatusMessage(`Unable to create post: ${error.message}`)
+      setCreatePostError(`Unable to create post: ${error.message}`)
 
     } finally {
 
@@ -570,8 +610,7 @@ function Community() {
   }
 
 
-  const startPostEdit = (event, post) => {
-    event.currentTarget.closest("details").open = false
+  const startPostEdit = (post) => {
     setPostActionError(null)
     setPostEdit({
       id: post.id,
@@ -648,9 +687,8 @@ function Community() {
     }, postEdit.photoFile)
   }
 
-  const deletePost = (event, post) => {
-    event.currentTarget.closest("details").open = false
-    if (pendingPostId !== null || !window.confirm("Delete this post and its comments?")) return
+  const deletePost = (post) => {
+    if (pendingPostId !== null) return
     updatePost(post, "DELETE")
   }
 
@@ -800,12 +838,12 @@ function Community() {
             <textarea
               placeholder=
                 "Share your experience, ask a question, or post an update..."
+              ref={postTextRef}
               value={postText}
-              onChange={(event) =>
-                setPostText(
-                  event.target.value
-                )
-              }
+              onChange={(event) => {
+                event.currentTarget.setCustomValidity("")
+                setPostText(event.target.value)
+              }}
             />
 
 
@@ -870,18 +908,10 @@ function Community() {
 
 
               <select
+                aria-label="Post topic"
                 value={selectedTopic}
-                onChange={(event) =>
-                  setSelectedTopic(
-                    event.target.value
-                  )
-                }
+                onChange={(event) => setSelectedTopic(event.target.value)}
               >
-
-                <option value="">
-                  Select Topic
-                </option>
-
                 {TOPICS.map((topic) => (
                   <option key={topic} value={topic}>
                     {topic}
@@ -891,15 +921,29 @@ function Community() {
               </select>
 
 
-              <button
-                type="submit"
-                className="community-post-button"
-                disabled={posting}
-              >
-                {posting ? "Posting..." : "Post"}
-              </button>
+              <div className="community-post-submit">
+                {showPostRequirements && (
+                  <p id="community-post-requirements" className="community-post-requirements">
+                    Write something or add a photo.
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  className="community-post-button"
+                  disabled={posting || !hasPostContent}
+                  aria-describedby={showPostRequirements ? "community-post-requirements" : undefined}
+                >
+                  {posting ? "Posting..." : "Post"}
+                </button>
+              </div>
 
             </div>
+
+            {createPostError && (
+              <p className="community-status community-post-error" role="alert">
+                {createPostError}
+              </p>
+            )}
 
           </form>
 
@@ -1003,17 +1047,12 @@ function Community() {
                   {post.topic && <span className="community-post-topic">#{post.topic}</span>}
 
                   {viewerId != null && String(post.user_id) === String(viewerId) && (
-                    <details className="community-post-menu">
-                      <summary aria-label="Post options">⋯</summary>
-                      <div className="community-post-menu-items">
-                        <button type="button" disabled={pendingPostId !== null} onClick={(event) => startPostEdit(event, post)}>
-                          Edit
-                        </button>
-                        <button type="button" disabled={pendingPostId !== null} onClick={(event) => deletePost(event, post)}>
-                          Delete
-                        </button>
-                      </div>
-                    </details>
+                    <EntryOptions
+                      label="Post options"
+                      disabled={pendingPostId !== null}
+                      onEdit={() => startPostEdit(post)}
+                      onDelete={() => deletePost(post)}
+                    />
                   )}
 
                 </div>
@@ -1220,35 +1259,31 @@ function Community() {
           </div>
 
 
-          {/*Guidelines*/}
-
-          <div className="community-card">
-
-            <h2>
-              Community Guidelines
-            </h2>
-
-            <ul>
-
+          <section className="community-card" aria-labelledby="community-guidelines-heading">
+            <h2 id="community-guidelines-heading">Community Guidelines</h2>
+            <ul className="community-guidelines-list" role="list">
               <li>
-                Be respectful and helpful.
+                <strong>Be respectful</strong>
+                <p>Welcome questions from beginners and keep disagreements focused on the advice.</p>
               </li>
-
               <li>
-                Keep discussions relevant.
+                <strong>Stay on topic</strong>
+                <p>Choose the topic that fits your post. Use General for broader vehicle discussions.</p>
               </li>
-
               <li>
-                Avoid spam.
+                <strong>Share what you tried</strong>
+                <p>When asking for help, tag your vehicle or include its year, make, and model. Describe the symptoms and what you’ve already checked.</p>
               </li>
-
               <li>
-                Share useful experiences.
+                <strong>Protect personal information</strong>
+                <p>Before uploading a photo, check for visible license plates, addresses, or personal details on paperwork.</p>
               </li>
-
+              <li>
+                <strong>Keep the feed useful</strong>
+                <p>Avoid repeated posts and unsolicited promotions. Add updates to your original post when you can.</p>
+              </li>
             </ul>
-
-          </div>
+          </section>
 
         </aside>
 
