@@ -57,17 +57,10 @@
 .dc-layout.dark .dc-add-vehicle-outline-btn:hover { background-color: #1e3a5f; }
 .dc-layout.dark .dc-service-item { border-bottom: 1px solid #334155; }
 .dc-layout.dark .dc-service-item:hover { background-color: #172033; }
-.dc-layout.dark .dc-service-icon.orange { background: #431407; color: #fdba74; }
-.dc-layout.dark .dc-service-icon.amber { background: #422006; color: #fde047; }
-.dc-layout.dark .dc-service-icon.slate { background: #273449; color: #cbd5e1; }
 .dc-layout.dark .dc-service-icon.green { background: #064e3b; color: #34d399; }
 .dc-layout.dark .dc-service-icon.blue { background: #1e3a5f; color: #60a5fa; }
-.dc-layout.dark .dc-service-icon.gray { background: #172033; color: #94a3b8; }
-.dc-layout.dark .dc-status-pill.amber { background-color: #422006; color: #fcd34d; }
 .dc-layout.dark .dc-feed-text { color: #cbd5e1; }
 .dc-layout.dark .dc-feed-footer { border-top: 1px solid #334155; }
-.dc-layout.dark .dc-demo-toggle-btn { background: #273449; }
-.dc-layout.dark .dc-demo-toggle-btn:hover { background: #334155; }
 .dc-layout.dark .dc-empty-state-card { border: 2px dashed #475569; background: #1e293b; }
 .dc-layout.dark .dc-empty-icon { background: #273449; }
 .dc-layout.dark .dc-modal-container { background-color: #1e293b; }
@@ -84,10 +77,6 @@
 .dc-layout.dark .maintenance-page section h2 { color: #f1f5f9; }
 .dc-layout.dark .maintenance-page select { border: 1px solid #475569; background-color: #1e293b; color: #cbd5e1; }
 .dc-layout.dark .maintenance-page input { border: 1px solid #475569; background-color: #1e293b; color: #f1f5f9; }
-.dc-layout.dark .maintenance-card { background-color: #172033; border: 1px solid #334155; }
-.dc-layout.dark .maintenance-card:hover { border-color: #1e40af; }
-.dc-layout.dark .maintenance-card h3 { color: #93c5fd; }
-.dc-layout.dark .maintenance-card p { color: #cbd5e1; }
 .dc-layout.dark .maintenance-page textarea { border: 1px solid #475569; }
 .dc-layout.dark .maintenance-page .maintenance-header-text h1 { color: #f1f5f9; }
 .dc-layout.dark .maintenance-page .maintenance-header-text p { color: #94a3b8; }
@@ -104,19 +93,6 @@
 .dc-layout.dark .maintenance-page .vehicle-overview-details strong { color: #f1f5f9; }
 .dc-layout.dark .maintenance-page .vehicle-details-button { background-color: #1e3a5f; color: #60a5fa; }
 .dc-layout.dark .maintenance-page .vehicle-details-button:hover { background-color: #1e3a5f; }
-.dc-layout.dark .maintenance-page .next-maintenance-card { background-color: #1e293b; border: 1px solid #334155; }
-.dc-layout.dark .maintenance-page .next-maintenance-header h2 { color: #f1f5f9; }
-.dc-layout.dark .maintenance-page .maintenance-icon { background-color: #1e3a5f; }
-.dc-layout.dark .maintenance-page .maintenance-label { color: #94a3b8; }
-.dc-layout.dark .maintenance-page .next-maintenance-content h3 { color: #f1f5f9; }
-.dc-layout.dark .maintenance-page .maintenance-due { color: #94a3b8; }
-.dc-layout.dark .maintenance-page .maintenance-due strong { color: #60a5fa; }
-.dc-layout.dark .maintenance-page .maintenance-progress { background-color: #334155; }
-.dc-layout.dark .maintenance-page .maintenance-mileage { color: #94a3b8; }
-.dc-layout.dark .maintenance-page .maintenance-reminder { background-color: #172033; }
-.dc-layout.dark .maintenance-page .maintenance-reminder p { color: #cbd5e1; }
-.dc-layout.dark .maintenance-page .maintenance-schedule-button { background-color: #1e3a5f; color: #60a5fa; }
-.dc-layout.dark .maintenance-page .maintenance-schedule-button:hover { background-color: #1e3a5f; }
 .dc-layout.dark .maintenance-page .quick-diagnostics-card { background-color: #1e293b; border: 1px solid #334155; }
 .dc-layout.dark .maintenance-page .quick-diagnostics-header h2 { color: #f1f5f9; }
 .dc-layout.dark .maintenance-page .diagnostics-icon { background-color: #1e3a5f; }
@@ -156,8 +132,6 @@
 .dc-layout.dark .maintenance-page .costs-donut-center span { color: #94a3b8; }
 .dc-layout.dark .maintenance-page .legend-name { color: #cbd5e1; }
 .dc-layout.dark .maintenance-page .costs-legend-item strong { color: #f1f5f9; }
-.dc-layout.dark .maintenance-page .common-view-all { color: #60a5fa; }
-.dc-layout.dark .maintenance-page .common-view-all:hover { background: #1e3a5f; }
 .dc-layout.dark .maintenance-page .common-service-item { border-bottom: 1px solid #334155; }
 .dc-layout.dark .maintenance-page .common-service-icon { background: #273449; }
 .dc-layout.dark .maintenance-page .oil-icon { background: #431407; }
@@ -255,10 +229,7 @@
 .dc-layout.dark .community-comment-form input { border: 1px solid #334155; background-color: #1e293b; color: #f1f5f9; }
 
 /* ---------- DiagnosticsChat.css ---------- */
-.dc-layout.dark .maintenance-page .diag-header p { color: #94a3b8; }
 .dc-layout.dark .maintenance-page .diag-empty { color: #cbd5e1; }
-.dc-layout.dark .maintenance-page .diag-suggestions button { border: 1px solid #1e40af; background: #1e3a5f; color: #93c5fd; }
-.dc-layout.dark .maintenance-page .diag-suggestions button:hover { background: #1e3a5f; }
 .dc-layout.dark .maintenance-page .md h4 { color: #f1f5f9; }
 .dc-layout.dark .maintenance-page .md p { color: #f1f5f9; }
 .dc-layout.dark .maintenance-page .md hr { border-top: 1px solid #334155; }
