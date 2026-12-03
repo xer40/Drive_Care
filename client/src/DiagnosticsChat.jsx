@@ -214,7 +214,6 @@ function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
         <span className="diag-card-icon">🔊</span>
         <strong>Unusual Noises</strong>
         <small>Brakes, suspension, and mechanical sounds</small>
-        <span className="diag-card-arrow">↗</span>
       </button>
 
       <button
@@ -225,7 +224,7 @@ function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
         <span className="diag-card-icon">⚠️</span>
         <strong>Warning Lights</strong>
         <small>Dashboard alerts and warning indicators</small>
-        <span className="diag-card-arrow">↗</span>
+        
       </button>
 
       <button
@@ -236,7 +235,7 @@ function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
         <span className="diag-card-icon">⚙️</span>
         <strong>Engine & Performance</strong>
         <small>Acceleration, power, and engine behavior</small>
-        <span className="diag-card-arrow">↗</span>
+        
       </button>
 
       <button
@@ -247,7 +246,7 @@ function DiagnosticsChat({ vehicleId, vehicleName, initialMessage }) {
         <span className="diag-card-icon">🔋</span>
         <strong>Electrical Systems</strong>
         <small>Battery, starting, and electrical issues</small>
-        <span className="diag-card-arrow">↗</span>
+        
       </button>
 
     </div>

@@ -64,6 +64,8 @@ const donutBackground = (costByCategory = []) => {
 function Maintenance() {
   const [activeTab, setActiveTab] = useState("overview");
   const [selectedServiceInfo, setSelectedServiceInfo] = useState(null);
+  const [showFilter, setShowFilter] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("all");
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -145,6 +147,11 @@ function Maintenance() {
   // Maintenance records for the selected car, from the database
   const [records, setRecords] = useState([]);
 
+  const filteredRecords = records.filter((record) =>
+  selectedCategory === "all" ||
+  (record.category || "Other") === selectedCategory
+);
+
   useEffect(() => {
     if (!highlightedRecordId || activeTab !== "records") return;
     const row = document.querySelector(`[data-record-id="${highlightedRecordId}"]`);
@@ -152,7 +159,7 @@ function Maintenance() {
   }, [highlightedRecordId, activeTab, records]);
   // Stat cards use this year's numbers; the costs chart uses whichever period is picked
   const [yearSummary, setYearSummary] = useState(null);
-  const [costPeriod, setCostPeriod] = useState("year");
+  const [costPeriod, setCostPeriod] = useState("all");
   const [costSummary, setCostSummary] = useState(null);
   const [savingRecord, setSavingRecord] = useState(false);
   // Bumped after a save or delete so everything below reloads
@@ -605,13 +612,37 @@ const cancelRecord = () => {
   {/* Header */}
   <div className="history-header">
 
-    <h2>Maintenance History</h2>
+  <h2>Maintenance History</h2>
 
-    <button type="button" className="history-filter-button">
-      ⚲ Filter
-    </button>
+  <button
+    type="button"
+    className="history-filter-button"
+    onClick={() => setShowFilter((prev) => !prev)}
+    aria-expanded={showFilter}
+  >
+    {showFilter ? "Close Filter" : "⚲ Filter"}
+  </button>
 
+</div>
+
+{showFilter && (
+  <div style={{ marginBottom: "16px" }}>
+    <select
+      aria-label="Filter by service category"
+      value={selectedCategory}
+      onChange={(e) => setSelectedCategory(e.target.value)}
+    >
+      <option value="all">All Services</option>
+      <option value="Tires">Tires</option>
+      <option value="Brakes">Brakes</option>
+      <option value="Oil & Fluids">Oil & Fluids</option>
+      <option value="Filters">Filters</option>
+      <option value="Engine">Engine</option>
+      <option value="Electrical">Electrical</option>
+      <option value="Other">Other</option>
+    </select>
   </div>
+)}
 
   {/* Table */}
   <div className="history-table-wrapper">
@@ -625,13 +656,13 @@ const cancelRecord = () => {
           <th>Mileage</th>
           <th>Cost</th>
           <th>Location</th>
-          <th></th>
+          
         </tr>
       </thead>
 
       <tbody>
 
-        {records.map((record) => (
+        {filteredRecords.map((record) => (
 
           <tr key={record.id}>
 
@@ -683,17 +714,6 @@ const cancelRecord = () => {
 
         ))}
 
-        {records.length === 0 && (
-          <tr>
-            <td colSpan={6} className="records-empty">
-              {recordsLoading
-                ? "Loading records..."
-                : selectedVehicleId
-                  ? "No maintenance records yet. Use Add Record to log a service."
-                  : "Add a vehicle to start tracking maintenance."}
-            </td>
-          </tr>
-        )}
 
       </tbody>
 
@@ -714,15 +734,7 @@ const cancelRecord = () => {
 
   <div className="maintenance-costs-card">
 
-    <div className="costs-header">
-      <h2>Maintenance Costs</h2>
-
-      <select value={costPeriod} onChange={(e) => setCostPeriod(e.target.value)}>
-        <option value="year">This Year</option>
-        <option value="month">This Month</option>
-        <option value="all">All Time</option>
-      </select>
-    </div>
+    
 
     <div className="costs-content">
 
