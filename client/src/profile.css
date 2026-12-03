@@ -45,6 +45,15 @@ body {
    
 }
 
+.display-name {
+    
+    position: absolute;
+    font-size: 20px;
+    top: 50px;
+    left: 200px;
+
+}
+
 
 
  .edit-profile-btn {
@@ -134,6 +143,25 @@ body {
     font-family: inter;
 }
 
+.email {
+
+    position: absolute;
+    font-size: 16.5px;
+    padding-left: 252px;
+    bottom: 30px;
+
+}
+
+.email-icon {
+  position: absolute;
+  top: 150px;
+  left: 220px;
+  width: 23px;
+  height: 23px;
+  stroke-width: 2px;
+}
+
+
 .location-label {
 
     position: absolute;
@@ -144,6 +172,10 @@ body {
 
 }
 
+.membership-card {
+    position: absolute;
+    
+}
 
 
 
@@ -306,6 +338,7 @@ body {
     position: absolute;
     margin-top: 53px;
     margin-left: 24px;
+    font-size: 15px;
 }
 
 .change-name-btn {
