@@ -31,6 +31,15 @@ function Register() {
   const handleRegister = async (event) => {
     event.preventDefault() // Prevents fallback page reload
 
+    //--Username validation to avoid spam usernames --
+
+    if(formData.username.trim().length < 3) {
+      setStatus({text: 'Username must contain at least 3 characters.' , error: true})
+      return
+    }
+
+  
+
     // --- EMAIL VALIDATION LOGIC ---
     // This regex ensures there is text, an @, a domain name, and ends strictly with a dot followed by letters (like .com or .net)
     const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
@@ -92,6 +101,7 @@ function Register() {
           name="username"
           placeholder="Choose a username"
           autoComplete="username"
+          minLength = {3}
           value={formData.username}
           onChange={handleChange}
           required

@@ -90,18 +90,18 @@ body {
   position: absolute;
   top: 150px;
   left: 220px;
-  width: 22.5px;
-  height: 22.5px;
+  width: 23px;
+  height: 23px;
   stroke-width: 2px;
 }
 
 .location-icon {
 
   position: absolute;
-  top: 153px;
+  top: 150px;
   left: 520px;
-  width: 25px;
-  height: 25px;
+  width: 23px;
+  height: 23px;
   stroke-width: 2px;
 }
 
@@ -137,10 +137,10 @@ body {
 .location-label {
 
     position: absolute;
-    bottom: 46px;
+    bottom: 47px;
     font-size: 15px;
     font-family: inter;
-    left: 550px;
+    left: 549px;
 
 }
 
@@ -229,7 +229,7 @@ body {
 .account-dropdown {
 
     width: 860px;
-    height: 70px;
+    height: 100px;
     background-color:#e0e4ee; 
     border-radius: 15px;
     left: 207px;
@@ -238,6 +238,105 @@ body {
     
     
 }
+
+.change-email-btn {
+  display: flex;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background-color: #eef2f7;
+  color: #1f2937;
+  cursor: pointer;
+  position: absolute;
+  left: 270px;
+  top: 5px;
+}
+
+.change-email-btn:hover {
+  background-color: #437fda;
+}
+
+.email-sect {
+    position: absolute;
+    padding-bottom: 30px;
+    padding-left: 25px;
+    font-size: 16px;
+}
+
+.password-sect {
+    position: absolute;
+    bottom: 50px;
+    padding-left: 25px;
+    font-size: 16px;
+    
+}
+
+.changepass-btn {
+  display: flex;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background-color: #eef2f7;
+  color: #1f2937;
+  cursor: pointer;
+  position: absolute;
+  left: 180px;
+  top: 2px;
+
+
+}
+
+.changepass-btn:hover {
+  background-color: #52cf21;
+}
+
+.newpass {
+
+    position: absolute;
+    margin-top: 30px;
+}
+
+.pass-editing {
+    
+    position: absolute;
+    margin-top: 22px;
+    margin-left: 24px;
+}
+
+
+.newpass {
+
+    position: absolute;
+    margin-left: 24px;
+}
+
+.name-change {
+
+    position: absolute;
+    margin-top: 53px;
+    margin-left: 24px;
+}
+
+.change-name-btn {
+  display: flex;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background-color: #eef2f7;
+  color: #1f2937;
+  cursor: pointer;
+  position: absolute;
+  left: 155px;
+  top: 5px;
+
+}
+
+.change-name-btn:hover {
+  background-color: red;
+  
+}
+
+
 
 
  
@@ -317,4 +416,19 @@ body {
     right: 20px;
     cursor: pointer;
 
+}
+
+.privacy-sect {
+    position: absolute;
+    top: 10px;
+    left: 25px;
+    font-size: 16px;
+}
+
+.update {
+    position: absolute;
+    bottom: 10px;
+    padding-left: 25px;
+    font-size: 14px;
+    color: #1f2937;
 }

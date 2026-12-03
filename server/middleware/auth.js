@@ -26,6 +26,6 @@ const requireAuth = (req, res, next) => {
 
 // Issue a signed token the client sends back on future requests to prove who it is
 const signToken = (user) =>
-  jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  jwt.sign({ id: user.id, username: user.username, email: user.email }, process.env.JWT_SECRET, { expiresIn: '1h' });
 
 module.exports = { requireAuth, signToken };

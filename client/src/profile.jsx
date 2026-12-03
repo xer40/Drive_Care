@@ -1,7 +1,7 @@
 import React from 'react'
-import { useState, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import './profile.css';
-import { getTokenPayload } from "./auth.js";
+import { getTokenPayload, authFetch } from "./auth.js";
 
 
 
@@ -13,7 +13,123 @@ export default function Profile() {
   const userPayload = getTokenPayload()
   
   const username = userPayload?.username || "User"
-  const email = userPayload?.email || "No email set"
+  const [email, setEmail] = useState( userPayload?.email || "No email set");
+
+  const [emailEdit, setEmailEdit] = useState(false);
+  const [editedEmail, setEditedEmail] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const [passEdit, setPassEdit] = useState("closed");
+  const [passwords, setPasswords] = useState({ 
+    
+    current_password: "", new_password: "", confirm_password: "" });
+  
+ useEffect(() => {
+    async function loadUserProfile() {
+      try {
+        const data = await authFetch("/api/users/me");
+          setEmail(data.user.email);
+    
+      } catch (error) {
+        console.error("Error loading", error);
+      }
+    };
+    loadUserProfile();
+
+  }, []);
+  
+  async function handleChangeEmail() {
+
+    try {
+      const data = await authFetch("/api/users/me", {
+        method: "PATCH",
+        body: {
+          email: editedEmail 
+        }
+        
+      });
+
+      setEmail(data.user.email);
+      setEmailEdit(false);
+      setErrorMsg("");
+    }
+
+    catch (error) {
+      console.error("Error updating email:", error);
+     alert(error.message || "An error occurred while updating the email.");
+    }
+  }
+
+  async function handlePassVerification() {
+
+    if (!passwords.current_password) {
+      alert("Please enter your current password.");
+      return;
+    }
+
+    try {
+      await authFetch("/api/users/me/password/verify", {
+        method: "POST",
+        body: {
+          current_password: passwords.current_password
+
+        }
+      });
+
+      alert("Password has been verified!"); 
+      setPassEdit("new");
+    } catch (error) {
+      alert(error.message || "Password is incorrect");
+      setPassEdit("closed");
+
+      setPasswords({
+        ...passwords,
+        current_password: ""
+      });
+    
+    }
+  }
+
+  async function handleChange() {
+
+    if (passwords.new_password === passwords.current_password) {
+      alert("New password cannot be the same as current one. Please try again.");
+      return;
+    }
+
+    if (passwords.new_password !== passwords.confirm_password) {
+      alert("Passwords don't match. Please try again.");
+      return;
+    }
+
+    if(passwords.new_password.length < 8) {
+
+      alert("Password must contain at least 8 characters.");
+      return;
+    }
+
+    try {
+
+      await authFetch("/api/users/me/password", {
+        method: "PUT",
+
+        body: {
+          current_password: passwords.current_password, new_password: passwords.new_password
+        }
+        
+
+      })
+
+      alert("Password updated successfully!");
+      setPassEdit("closed");
+      setPasswords({
+        current_password: "", new_password: "", confirm_password: ""
+      });
+    }
+      catch (error) {
+        alert("Password could not be updated.");
+      }
+  }
 
 
   function arrowDir(isOpen) {
@@ -143,11 +259,185 @@ return (
 
       </div>
 
+    {/*Account Dropdown */}
+
       {accOpen && ( <div className = "account-dropdown">
+        
+        {/*Email Editing*/}
+
+        {!emailEdit && (
+        <div className = "email-sect"> Email: {email}
+        
+        <button className = "change-email-btn"
+        onClick={() => {
+
+          setEditedEmail(email);
+          setEmailEdit(true);
+          setErrorMsg("");
+        }}
+        >
+
+          <svg 
+
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth= "2"
+            strokeLinecap= "round"
+            strokeLinejoin = "round"
+          >
+
+          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+          <path d="m15 5 4 4" />
+          </svg>
+
+        </button>
+
        
         </div>
 
       )}
+
+      {emailEdit && 
+      
+      (<div className = "email-editing">
+        <div className = "email-header">
+          Email
+        </div>
+        
+        <input 
+        type = "email"
+        value = {editedEmail}
+        onChange = {(e) => setEditedEmail(e.target.value)}
+    
+        className= "input-email"/>
+
+        <button 
+        
+          className= "save-email"
+          onClick = {handleChangeEmail}>
+            Save
+          </button>
+
+        {errorMsg && <p className="error-msg">
+          {errorMsg} </p>}
+        </div>
+      )}
+
+      {/*password edit section*/}
+
+        {passEdit === "closed" && (
+        <div className = "password-sect"> Password: ********
+
+          <button className = "changepass-btn"
+           
+           onClick={() => setPassEdit ("current")}
+
+          >
+            
+            <svg 
+
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth= "2"
+            strokeLinecap= "round"
+            strokeLinejoin = "round"
+          >
+
+          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+          <path d="m15 5 4 4" />
+          </svg>
+
+            
+          </button>
+
+          </div>
+        )}
+
+
+        {passEdit === "current" && (
+
+          <div className = "pass-editing">
+            <input
+            type = "password"
+              placeholder= "Current password"
+              value = {passwords.current_password}
+              onChange= {(e) => setPasswords({...passwords, current_password: e.target.value})
+            
+        
+        } />
+
+        <button
+          onClick = {handlePassVerification}
+          >
+          Continue
+        </button>
+
+       
+      </div>   )}
+
+      {passEdit === "new" && (
+
+        <div className = "newpass">
+
+            <input
+            type = "password"
+            value= {passwords.new_password}
+            placeholder= "New password (8 characters minimum)"
+            onChange= {(e) => setPasswords({...passwords, new_password: e.target.value})}
+            />
+      
+  <input
+     
+      type = "password"
+      value = {passwords.confirm_password}
+      placeholder = "Confirm new password" 
+      onChange = {(e) =>
+        setPasswords({
+          ...passwords,
+          confirm_password: e.target.value
+        })
+      }
+    />
+
+    <button 
+      onClick= {handleChange}
+      >
+        Confirm
+      </button>
+  
+       </div>)}
+
+      <div className = "name-change">
+
+        <p> Name: </p>
+
+        <button className = "change-name-btn">
+         <svg 
+
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth= "2"
+            strokeLinecap= "round"
+            strokeLinejoin = "round"
+          >
+
+          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+          <path d="m15 5 4 4" />
+
+          </svg>
+          </button>
+
+      </div>
+
+
+    </div>
+  
+  )} 
+    
+    {/*Privacy Section*/}
 
 
       <div className="privacy">
@@ -174,11 +464,17 @@ return (
         </div>
 
           {privOpen && ( <div className = "privacy-dropdown">
+
+            <div className = "privacy-sect">
+             Account Visibility: Public (Click button to change)
+              </div>
+            <div className = "update">
+              Changes may not reflect immediately due to feature still under construction.
+              </div>
        
         </div>
 
     
   )} </div>
-
 );
 }

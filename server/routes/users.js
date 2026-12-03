@@ -12,8 +12,19 @@ const verifyPassword = async (userId, password) => {
   const result = await pool.query('SELECT password_hash FROM users WHERE id = $1', [userId]);
   const row = result.rows[0];
   const matches = row && typeof password === 'string' ? await bcrypt.compare(password, row.password_hash) : false;
-  if (!matches) throw new HttpError(401, 'Password is incorrect.');
+  if (!matches) throw new HttpError(403, 'Password is incorrect.');
 };
+
+router.post('/users/me/password/verify', async (req, res) => {
+  requireFields(req.body, ['current_password']);
+
+  await verifyPassword(req.user.id, req.body.current_password);
+
+  res.json({ 
+    success: true, message: 'Password has been verified!'
+  });
+  })
+
 
 // Get the logged-in user's own profile
 router.get('/users/me', async (req, res) => {
@@ -35,7 +46,7 @@ router.patch('/users/me', async (req, res) => {
   res.json({ success: true, user: result.rows[0] });
 });
 
-// Change password. Expects { current_password, new_password }
+
 router.put('/users/me/password', async (req, res) => {
   const { current_password, new_password } = req.body;
   requireFields(req.body, ['current_password', 'new_password']);
