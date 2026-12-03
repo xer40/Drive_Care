@@ -1,18 +1,46 @@
+/**
+ * AI diagnostic chatbot API: conversation history and sending messages to Google Gemini with the
+ * user's vehicle data as context.
+ *
+ * **Module name:** server/routes/ai  
+ * **Programmer(s):** Daniel Ray  
+ * **Date:** 2026-10-14 (last updated 2026-11-16)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `GET /api/conversations`, `POST /api/conversations`, `GET|PATCH|DELETE /api/conversations/:id`:
+ *   list, create, read, rename and delete the user's chats.
+ * - `POST /api/conversations/:id/messages` and `POST /api/chat`: input `{ message, conversation_id?,
+ *   vehicle_id? }`; output `{ conversation, messages, reply, tools_used }`.
+ * - `sendMessage(userId, conversation, content)`: builds the prompt, runs the tool-calling loop, saves
+ *   the question and answer, returns the reply.
+ * - `buildVehicleContext(userId, vehicleId)` -> text summary of the vehicle, recent records and
+ *   reminders for the system prompt.
+ *
+ * **Important data structures:**
+ *
+ * Gemini `contents` array of `{ role: 'user'|'model', parts }` holding the last 40 messages;
+ * `toolsUsed` list.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Tool-calling loop of at most 4 rounds: the model may request lookups, the server runs them in
+ * parallel (Promise.all) and sends the results back; on the last round lookups are disabled so the
+ * model must answer. Gemini calls are retried on busy errors (see gemini.js). Messages are saved only
+ * after a successful reply, so a failed request never leaves an unanswered question.
+ *
+ * @module server/routes/ai
+ * @author Daniel Ray
+ * @since 2026-10-14 (last updated 2026-11-16)
+ */
 const express = require('express');
-// Import the official Google Gen AI SDK
-const { GoogleGenAI } = require('@google/genai');
+const { ai, MODEL, withRetry } = require('../gemini');
 const pool = require('../db');
 const { HttpError, isBlank, orNull, requireFields, buildUpdate, checkId, getOwnedVehicle, getToday } = require('../helpers');
 const { TOOL_DECLARATIONS, runTool } = require('../aiTools');
 
 const router = express.Router();
 router.param('id', checkId);
-
-// Initialize Gemini Client
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
-// gemini-2.5-flash is no longer offered to new API keys. Set GEMINI_MODEL in .env to use a different model
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 // How many past messages are sent to Gemini with each new question
 const HISTORY_LIMIT = 40;
@@ -22,22 +50,6 @@ const RECORDS_IN_CONTEXT = 20;
 
 // How many rounds of database lookups the assistant may do before it has to answer
 const MAX_TOOL_ROUNDS = 4;
-
-// Google sometimes answers "busy" or "unavailable" for a moment. Those errors are retried; others are not
-const TEMPORARY_ERROR_CODES = [429, 500, 503, 504];
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const withRetry = async (request, attempts = 3) => {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await request();
-    } catch (err) {
-      if (attempt >= attempts || !TEMPORARY_ERROR_CODES.includes(err.status)) throw err;
-      console.warn(`⚠️ Gemini returned ${err.status}, retrying (attempt ${attempt + 1} of ${attempts})`);
-      await sleep(1000 * attempt);
-    }
-  }
-};
 
 const getOwnedConversation = async (userId, conversationId) => {
   const result = await pool.query('SELECT * FROM ai_conversations WHERE id = $1 AND user_id = $2', [conversationId, userId]);

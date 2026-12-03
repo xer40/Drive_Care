@@ -1,3 +1,32 @@
+/**
+ * Client-side login helpers: stores the JWT and makes authenticated API calls.
+ *
+ * **Module name:** client/auth  
+ * **Programmer(s):** Daniel Ray  
+ * **Date:** 2026-10-14 (last updated 2026-11-16)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `getToken()` -> token string or null; `saveToken(token)`; `logout()` removes the token.
+ * - `getTokenPayload()` -> `{ id, username, exp }` decoded from the token (not verified), or null.
+ * - `isLoggedIn()` -> true if a token exists and has not expired.
+ * - `authFetch(path, { method, body })` -> Promise of the JSON response. Adds `Authorization: Bearer
+ *   <token>`, throws an Error with the server's message on failure, and logs the user out on a 401. A
+ *   File/Blob body is uploaded as-is with its own type; anything else is sent as JSON.
+ *
+ * **Important data structures:**
+ *
+ * JWT string in localStorage under the key `token`.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Facade: pages call one function instead of building headers, parsing JSON and handling expired
+ * sessions themselves.
+ *
+ * @module client/auth
+ * @author Daniel Ray
+ * @since 2026-10-14 (last updated 2026-11-16)
+ */
 // Helpers for the JWT the backend returns from /api/login and /api/register.
 // The token is saved in localStorage and sent as "Authorization: Bearer <token>" on protected API calls
 
@@ -24,17 +53,19 @@ export const getTokenPayload = () => {
 const backend = import.meta.env.VITE_BACKEND_LINK || 'http://localhost:5001'
 
 // Calls a protected API route with the token attached, e.g. authFetch('/api/vehicles') or
-// authFetch('/api/chat', { method: 'POST', body: { message } }). Returns the JSON response.
+// authFetch('/api/chat', { method: 'POST', body: { message } }). A File body is sent as-is (for uploads).
+// Returns the JSON response.
 // Throws an Error with the server's message if the request fails. If the server says the token is
 // missing or expired (401), the user is logged out and sent to the login page
 export const authFetch = async (path, { method = 'GET', body } = {}) => {
+  const isFile = body instanceof Blob
   const response = await fetch(`${backend}${path}`, {
     method,
     headers: {
       Authorization: `Bearer ${getToken()}`,
-      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      ...(body !== undefined && { 'Content-Type': isFile ? body.type : 'application/json' }),
     },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body === undefined || isFile ? body : JSON.stringify(body),
   })
   const data = await response.json().catch(() => ({}))
 

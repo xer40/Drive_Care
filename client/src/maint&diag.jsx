@@ -1,3 +1,40 @@
+/**
+ * Maintenance and diagnostics page: tabs for an overview, the service records table, an add/edit
+ * record form, a costs donut chart and the AI diagnostics chat.
+ *
+ * **Module name:** client/maint&diag  
+ * **Programmer(s):** Kevin (GitHub: KevOrt04), Daniel Ray  
+ * **Date:** 2026-10-12 (last updated 2026-11-16)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `Maintenance()`: loads the user's vehicles, then the selected vehicle's records and summaries.
+ * - `saveRecord(recordData)`: POSTs a new record or PATCHes the one being edited, then refreshes.
+ * - `editRecord(record)`, `deleteRecord(id)`, `cancelRecord()`: record table actions.
+ * - `handleScanFile(event)`: sends a chosen PDF or photo of a mechanic's report to the AI scanner and opens
+ *   the review list; `saveScannedRecords(event)` saves every reviewed service as its own record in one
+ *   request.
+ * - `openDiagnostics(question)`: switches to the AI tab with an optional starting question.
+ * - `toPageRecord(record)` / `toApiRecord(record)`: convert between the API's field names and the
+ *   page's.
+ * - `donutBackground(costByCategory)` -> CSS conic-gradient string for the costs chart.
+ *
+ * **Important data structures:**
+ *
+ * `records` array; `yearSummary` and `costSummary` objects from `/maintenance/summary`; `dataVersion`
+ * counter used to trigger reloads; `scanDraft` `{ date, mileage, location, feesAndTax, services }` for a
+ * scanned report under review.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Adapter: `toPageRecord`/`toApiRecord` translate record shapes so the page and API can name fields
+ * differently. The donut chart is drawn with a CSS conic-gradient (cumulative percentages) instead of
+ * a chart library, to avoid an extra dependency.
+ *
+ * @module client/maint&diag
+ * @author Kevin (GitHub: KevOrt04), Daniel Ray
+ * @since 2026-10-12 (last updated 2026-11-16)
+ */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./maint&diag.css";
@@ -33,6 +70,18 @@ const formatDate = (date) =>
 
 const formatMoney = (amount) =>
   `$${Number(amount || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+
+// File types the service report scanner accepts. Some browsers leave HEIC photos without a type,
+// so the type is worked out from the file name when that happens
+const SCAN_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+const SCAN_MAX_BYTES = 10 * 1024 * 1024;
+const scanFileType = (file) =>
+  file.type || { pdf: "application/pdf", heic: "image/heic", heif: "image/heif" }[file.name.split(".").pop().toLowerCase()] || "";
+
+// Rows in the scan review list need stable keys, because rows can be removed and added
+let nextScanRowKey = 0;
+const scanRow = (service = "", cost = "", category = null, icon = null) =>
+  ({ key: nextScanRowKey++, service, cost, category, icon, detectedAs: service });
 
 // Colours for the costs chart (the legend dots use the matching CSS classes)
 const CATEGORY_STYLE = {
@@ -306,6 +355,97 @@ const cancelRecord = () => {
   setNewRecord({ ...emptyRecord });
   setEditingRecordId(null);
   setActiveTab("records");
+};
+
+// ---------- Scanning a mechanic's report ----------
+// The AI reads the file and returns a draft; nothing is saved until the user reviews it and clicks Save.
+// scanDraft is { date, mileage, location, feesAndTax, services: [scanRow, ...] }
+const [scanning, setScanning] = useState(false);
+const [scanError, setScanError] = useState("");
+const [scanDraft, setScanDraft] = useState(null);
+const [savingScan, setSavingScan] = useState(false);
+const scanInputRef = useRef(null);
+
+const handleScanFile = async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = ""; // so choosing the same file again still triggers a scan
+  if (!file) return;
+
+  const type = scanFileType(file);
+  if (!SCAN_TYPES.includes(type)) return setScanError("Please choose a PDF or a photo (JPG, PNG, WEBP or HEIC).");
+  if (file.size > SCAN_MAX_BYTES) return setScanError("Files must be 10 MB or smaller.");
+  if (!selectedVehicleId) return setScanError("Add a vehicle first, then you can scan its service reports.");
+
+  setScanError("");
+  setScanning(true);
+  try {
+    const body = file.type ? file : new Blob([file], { type });
+    const { draft } = await authFetch(`/api/vehicles/${selectedVehicleId}/maintenance/scan`, { method: "POST", body });
+    setScanDraft({
+      date: draft.service_date || "",
+      mileage: draft.mileage === null ? "" : String(draft.mileage),
+      location: draft.service_location || "",
+      feesAndTax: draft.fees_and_tax,
+      services: draft.services.map((s) =>
+        scanRow(s.service_type, s.cost === null ? "" : String(s.cost), s.category, s.category_icon)
+      ),
+    });
+  } catch (err) {
+    setScanError(err.message === "Failed to fetch" ? "Can't reach the server." : err.message);
+  } finally {
+    setScanning(false);
+  }
+};
+
+const updateScanDraft = (e) => setScanDraft({ ...scanDraft, [e.target.name]: e.target.value });
+
+const updateScanService = (key, field, value) =>
+  setScanDraft({ ...scanDraft, services: scanDraft.services.map((s) => (s.key === key ? { ...s, [field]: value } : s)) });
+
+const removeScanService = (key) =>
+  setScanDraft({ ...scanDraft, services: scanDraft.services.filter((s) => s.key !== key) });
+
+const addScanService = () => setScanDraft({ ...scanDraft, services: [...scanDraft.services, scanRow()] });
+
+const cancelScan = () => {
+  setScanDraft(null);
+  setScanError("");
+};
+
+// Saves every service as its own record (same date, mileage and shop), all in one request
+const saveScannedRecords = async (e) => {
+  e.preventDefault();
+  const { date, mileage, location, services } = scanDraft;
+  const isAmount = (value) => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
+
+  if (services.length === 0) return setScanError("There are no services left to save.");
+  if (!date || !location.trim() || !isAmount(mileage) || services.some((s) => !s.service.trim() || !isAmount(s.cost))) {
+    return setScanError("Please fill in every field. Anything the AI couldn't read is left empty for you.");
+  }
+
+  setScanError("");
+  setSavingScan(true);
+  try {
+    await authFetch(`/api/vehicles/${selectedVehicleId}/maintenance/batch`, {
+      method: "POST",
+      body: {
+        records: services.map((s) => ({
+          service_type: s.service.trim(),
+          service_date: date,
+          mileage: Number(mileage),
+          cost: Number(s.cost),
+          service_location: location.trim(),
+        })),
+      },
+    });
+    refreshAfterChange();
+    setScanDraft(null);
+    setActiveTab("records");
+  } catch (err) {
+    setScanError(`Could not save the records: ${err.message === "Failed to fetch" ? "can't reach the server" : err.message}`);
+  } finally {
+    setSavingScan(false);
+  }
 };
 
   return (
@@ -866,6 +1006,169 @@ const cancelRecord = () => {
       </p>
     </div>
 
+    {/* Scan a mechanic's report: AI fills in a record for each service, for the user to review */}
+    {editingRecordId === null && !scanDraft && (
+      <>
+        <div className="scan-report-card">
+          <div className="scan-report-text">
+            <h3>📄 Scan a service report</h3>
+            <p>
+              Upload a PDF or photo of a mechanic's invoice. AI reads it and fills in a separate record for
+              each service, so each one is filed under its own category.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="scan-report-button"
+            onClick={() => scanInputRef.current?.click()}
+            disabled={scanning}
+          >
+            {scanning ? "Reading report..." : "Upload PDF or Photo"}
+          </button>
+
+          <input
+            ref={scanInputRef}
+            type="file"
+            accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+            onChange={handleScanFile}
+            hidden
+          />
+
+          {scanError && <p className="scan-error" role="alert">{scanError}</p>}
+        </div>
+
+        <div className="scan-divider"><span>or enter a record by hand</span></div>
+      </>
+    )}
+
+    {scanDraft ? (
+      <form className="add-record-card scan-review" onSubmit={saveScannedRecords}>
+
+        <div className="scan-review-top">
+          <h3>Review what the AI found</h3>
+          <p>
+            Check each service against your report and fix anything that's off. Each one is saved as its own
+            record{vehicleName ? ` for your ${vehicleName}` : ""}.
+          </p>
+        </div>
+
+        <div className="add-record-form">
+          <div className="add-record-field">
+            <label htmlFor="scan-date">Service Date</label>
+            <input id="scan-date" type="date" name="date" value={scanDraft.date} onChange={updateScanDraft} />
+          </div>
+
+          <div className="add-record-field">
+            <label htmlFor="scan-mileage">Vehicle Mileage</label>
+            <input
+              id="scan-mileage"
+              type="number"
+              name="mileage"
+              placeholder="Not on the report, please enter it"
+              min="0"
+              step="1"
+              value={scanDraft.mileage}
+              onChange={updateScanDraft}
+            />
+          </div>
+
+          <div className="add-record-field add-record-full">
+            <label htmlFor="scan-location">Service Location</label>
+            <input
+              id="scan-location"
+              type="text"
+              name="location"
+              placeholder="e.g., Valvoline"
+              value={scanDraft.location}
+              onChange={updateScanDraft}
+            />
+          </div>
+        </div>
+
+        <div className="scan-services">
+          <div className="scan-services-header">
+            <span>Services ({scanDraft.services.length})</span>
+            <span>Cost ($)</span>
+          </div>
+
+          {scanDraft.services.map((row, index) => (
+            <div className="scan-service-row" key={row.key}>
+              {/* The category is shown for names the AI read; a renamed service is categorised when saved */}
+              <span
+                className="scan-service-icon"
+                title={row.service === row.detectedAs && row.category ? row.category : "Category is set when saved"}
+              >
+                {row.service === row.detectedAs && row.icon ? row.icon : "🔧"}
+              </span>
+
+              <input
+                type="text"
+                aria-label={`Service ${index + 1}`}
+                placeholder="e.g., Oil Change"
+                value={row.service}
+                onChange={(e) => updateScanService(row.key, "service", e.target.value)}
+              />
+
+              <input
+                type="number"
+                aria-label={`Cost of service ${index + 1}`}
+                placeholder="0.00"
+                min="0"
+                step="0.01"
+                value={row.cost}
+                onChange={(e) => updateScanService(row.key, "cost", e.target.value)}
+              />
+
+              <button
+                type="button"
+                className="scan-service-remove"
+                aria-label={`Remove service ${index + 1}`}
+                onClick={() => removeScanService(row.key)}
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+
+          <button type="button" className="scan-add-service" onClick={addScanService}>
+            + Add another service
+          </button>
+        </div>
+
+        <div className="scan-total">
+          <span>Total</span>
+          <strong>
+            ${scanDraft.services
+              .reduce((total, s) => total + (Number(s.cost) || 0), 0)
+              .toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </strong>
+        </div>
+
+        {scanDraft.feesAndTax !== 0 && (
+          <p className="scan-note">
+            {scanDraft.feesAndTax > 0
+              ? `Includes ${formatMoney(scanDraft.feesAndTax)} of tax and shop fees, split across the services by cost.`
+              : `Includes a ${formatMoney(-scanDraft.feesAndTax)} discount, split across the services by cost.`}
+          </p>
+        )}
+
+        {scanError && <p className="scan-error" role="alert">{scanError}</p>}
+
+        <div className="add-record-actions">
+          <button type="button" className="record-cancel-button" onClick={cancelScan}>
+            Cancel
+          </button>
+
+          <button type="submit" className="record-save-button" disabled={savingScan}>
+            {savingScan
+              ? "Saving..."
+              : `+ Save ${scanDraft.services.length} Record${scanDraft.services.length === 1 ? "" : "s"}`}
+          </button>
+        </div>
+
+      </form>
+    ) : (
     <div className="add-record-card">
 
       <form onSubmit={addRecord} className="add-record-form">
@@ -965,6 +1268,7 @@ const cancelRecord = () => {
       </form>
 
     </div>
+    )}
 
   </div>
 )}
