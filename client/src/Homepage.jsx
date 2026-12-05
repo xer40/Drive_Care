@@ -695,7 +695,7 @@ const formatServiceDate = (date) =>
                           💬 <span>{post.comment_count ?? 0}</span>
                         </button>
                       </div>
-                      <button className="dc-feed-btn" onClick={() => navigate('/community')}>
+                      <button type="button" className="dc-feed-btn" onClick={() => navigate('/community?post=' + encodeURIComponent(post.id), { state: { flashPost: true } })}>
                         View →
                       </button>
                     </div>
