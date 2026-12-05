@@ -16,29 +16,38 @@ function Register() {
     email:'',
   })
 
-  // Feedback for the user; error decides whether the message is shown in red
+  // Provides 
+
   const [status, setStatus] = useState({ text: '', error: false })
   const [submitting, setSubmitting] = useState(false)
 
-  // 2. Dynamic input handler that updates tracking state as user types
+  //if password is typed in, it checks whether or not username or email match with password field
+  //then rejects it if theres a match, even if lowercased
+  const idMatch = formData.password.length > 0 &&
+    [formData.username, formData.email].some(accountValue =>
+      accountValue.length > 0 && formData.password.toLowerCase() === accountValue.toLowerCase()
+    )
+
+//to reject symbols on the username field
+
   const handleChange = (e) => {
+    const value = e.target.name === 'username'
+      ? e.target.value.replace(/[^a-zA-Z0-9]/g, '')
+      : e.target.value
+
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value
+      [e.target.name]: value
     })
   }
 
   const handleRegister = async (event) => {
     event.preventDefault() // Prevents fallback page reload
 
-    //--Username validation to avoid spam usernames --
-
-    if(formData.username.trim().length < 3) {
-      setStatus({text: 'Username must contain at least 3 characters.' , error: true})
+    if (idMatch) {
+      setStatus({ text: 'Password cannot be email or username. Please try another.', error: true })
       return
     }
-
-  
 
     // --- EMAIL VALIDATION LOGIC ---
     // This regex ensures there is text, an @, a domain name, and ends strictly with a dot followed by letters (like .com or .net)
@@ -47,6 +56,14 @@ function Register() {
     if (!emailRegex.test(formData.email)) {
       setStatus({ text: 'Enter a valid email address (e.g., name@domain.com or .net).', error: true })
       return // Stop the function here so it doesn't send the fetch request
+    }
+
+    if(/\s/.test(formData.password)) {
+      setStatus({
+        text: 'Password cannot contain spaces',
+        error: true
+      })
+      return
     }
     // ------------------------------
 
@@ -101,7 +118,8 @@ function Register() {
           name="username"
           placeholder="Choose a username"
           autoComplete="username"
-          minLength = {3}
+         minLength = {3} //asks for a username with min 3 characters to prevent random spam
+          pattern = "[a-zA-Z0-9]+"  //username must be in letters and numbers only to prevent symbol spam
           value={formData.username}
           onChange={handleChange}
           required
@@ -135,7 +153,14 @@ function Register() {
         </button>
       </form>
 
-      {status.text && <p className={`auth-status${status.error ? ' error' : ''}`}>{status.text}</p>}
+    
+    {/*If there is a match, the password is rejected and message is printed */}
+
+      {(idMatch || status.text) && (
+        <p className={`auth-status${idMatch || status.error ? ' error' : ''}`}>
+          {idMatch ? 'Password cannot be your username or email. Please try another.' : status.text}
+        </p>
+      )}
     </AuthLayout>
   )
 }

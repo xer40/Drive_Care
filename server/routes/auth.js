@@ -7,7 +7,7 @@ const { HttpError, requireFields, requirePassword, requireEmail } = require('../
 const router = express.Router();
 
 // Columns that are safe to send to the client (never the password hash)
-const USER_COLUMNS = 'id, username, email, avatar_url, created_at, updated_at';
+const USER_COLUMNS = 'id, username, email, avatar_url, display_name, created_at, updated_at';
 
 // Create/Register a New User with Hashed Password
 router.post('/register', async (req, res) => {

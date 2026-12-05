@@ -27,12 +27,21 @@ export default function Profile() {
   const [passwords, setPasswords] = useState({ 
     
     current_password: "", new_password: "", confirm_password: "" });
-  
+
+  const [displayName, setDisplayName] = useState (userPayload?.displayName || "Display name not set");
+  const [displayEdit, setDisplayEdit] = useState(false);
+  const [editedDisplay, setEditedDisplay] = useState("");
+
+
+  const[location, setLocation] = useState(userPayload?.location || "No location set");
+
  useEffect(() => {
     async function loadUserProfile() {
       try {
         const data = await authFetch("/api/users/me");
           setEmail(data.user.email);
+        
+        setDisplayName(data.user.display_name || "Display name not set");
     
       } catch (error) {
         console.error("Error loading", error);
@@ -41,7 +50,47 @@ export default function Profile() {
     loadUserProfile();
 
   }, []);
+
+  function cancelPassChange() {
+    setPassEdit("closed");
+    setPasswords({
+      current_password: "",
+      new_password: "",
+      confirm_password: ""
+    });
+  }
   
+  async function handleDisplayChange() {
+
+    if(editedDisplay.trim().length === 0) {
+
+      alert("Display cannot be empty. Cancel to leave current display name");
+      return;
+    }
+
+    try { 
+
+      const data = await authFetch("/api/users/me", 
+
+        {  method: "PATCH", 
+          body: {
+            display_name: editedDisplay.trim()
+          }
+        }
+
+      );
+
+       setDisplayName(data.user.display_name);
+        setDisplayEdit(false);
+
+    } catch (error) {
+
+      alert("Display name couldn't be updated. Please try again");
+    }
+
+  }
+
+
   async function handleChangeEmail() {
 
     try {
@@ -63,6 +112,8 @@ export default function Profile() {
      alert(error.message || "An error occurred while updating the email.");
     }
   }
+
+ 
 
   async function handlePassVerification() {
 
@@ -109,6 +160,11 @@ export default function Profile() {
     if(passwords.new_password.length < 8) {
 
       alert("Password must contain at least 8 characters.");
+      return;
+    }
+
+    if(/\s/.test(passwords.new_password)) {
+      alert("Password cannot contain spaces");
       return;
     }
 
@@ -180,14 +236,15 @@ return (
       
     </button>
 
+    <div className = "topDisplay">
+      <p>{displayName}</p>
+    </div>
+
      <div className = "username">
 
       <p>@{username}</p>
    </div>
 
-   <div className = "display-name">
-
-   </div>
 
   <div className= "email-label">
     <p> Email </p>
@@ -196,6 +253,12 @@ return (
 
     <div className= "location-label">
     <p> Location </p>
+   </div>
+
+   <div className = "location">
+
+    {location}
+
    </div>
 
       <div className = "email">
@@ -253,7 +316,7 @@ return (
     </div>
       
       <div>
-      <p className="account-info-subheader">Update your name and password</p>
+      <p className="account-info-subheader">Update your email, display name and password</p>
 
       </div>
 
@@ -310,7 +373,7 @@ return (
       
       (<div className = "email-editing">
         <div className = "email-header">
-          Email
+          Email:
         </div>
         
         <input 
@@ -377,9 +440,19 @@ return (
         } />
 
         <button
+          type="button"
+          className ="contbutton"
           onClick = {handlePassVerification}
           >
           Continue
+        </button>
+
+        <button
+          type="button"
+          className="cancel-btn"
+          onClick={cancelPassChange}
+        >
+          Cancel
         </button>
 
        
@@ -392,7 +465,7 @@ return (
             <input
             type = "password"
             value= {passwords.new_password}
-            placeholder= "New password (8 characters minimum)"
+            placeholder= "New password (min length: 8)"
             onChange= {(e) => setPasswords({...passwords, new_password: e.target.value})}
             />
       
@@ -410,18 +483,38 @@ return (
     />
 
     <button 
+      type="button"
       onClick= {handleChange}
       >
         Confirm
       </button>
+
+      <button
+        type="button"
+        className="password-cancel-btn"
+        onClick={cancelPassChange}
+      >
+        Cancel
+      </button>
   
        </div>)}
 
+
+    {!displayEdit && (
       <div className = "name-change">
 
-        <p> Name: </p>
+        <p> Display Name: {displayName} </p>
 
-        <button className = "change-name-btn">
+
+        <button className = "change-name-btn"
+
+          onClick= {() => {
+
+            setEditedDisplay(displayName);
+            setDisplayEdit(true);
+          }
+          
+          } >
          <svg 
 
             viewBox="0 0 24 24"
@@ -439,6 +532,40 @@ return (
           </button>
 
       </div>
+      )}
+
+
+      {displayEdit && (
+
+        <div className = "name-edit">
+
+          <p> Display Name: </p>
+        
+        <input 
+
+          type = "text"
+          placeholder= "Enter display name"
+          value = {editedDisplay}
+          maxLength = {15}
+          onChange = {(e) => setEditedDisplay(e.target.value)}
+        />
+
+        <button 
+          className = "confirm-display"
+          onClick = {handleDisplayChange} >
+
+              Confirm 
+
+          </button>
+        
+        <button onClick = {() => setDisplayEdit(false)}
+          className = "cancel-display">
+         
+          Cancel
+        </button>
+
+</div>
+      )}
 
 
     </div>
@@ -474,10 +601,10 @@ return (
           {privOpen && ( <div className = "privacy-dropdown">
 
             <div className = "privacy-sect">
-             Account Visibility: Public (Click button to change)
+             Account Visibility: Public
               </div>
             <div className = "update">
-              Changes may not reflect immediately due to feature still under construction.
+              Changes may not reflect due to feature still in progress.
               </div>
        
         </div>

@@ -30,6 +30,7 @@ CREATE TABLE users (
   avatar_url    text,
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
+  display_name VARCHAR (25),
   CONSTRAINT users_username_key UNIQUE (username),
   CONSTRAINT users_email_key UNIQUE (email)
 );

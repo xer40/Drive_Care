@@ -35,7 +35,7 @@ router.get('/users/me', async (req, res) => {
 
 // Update the logged-in user's profile
 router.patch('/users/me', async (req, res) => {
-  const { sets, values } = buildUpdate(req.body, ['username', 'email', 'avatar_url'], ['username', 'email']);
+  const { sets, values } = buildUpdate(req.body, ['username', 'email', 'avatar_url', 'display_name'], ['username', 'email', 'display_name']);
   if (req.body.email !== undefined) requireEmail(req.body.email);
 
   const result = await pool.query(

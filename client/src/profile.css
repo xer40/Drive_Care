@@ -32,26 +32,17 @@ body {
 
 .profile-section {
 
-    justify-content: center;
+
     margin-top: 270px;
     background-color: #fefdfd;
     border-radius: 15px;
     width: 860px;
     height: 220px;
-    border: 3px solid #F7F8FB;
+    border: 1px solid #cbd5e1;
     margin-left: 207px;
     position: absolute;
     
    
-}
-
-.display-name {
-    
-    position: absolute;
-    font-size: 20px;
-    top: 50px;
-    left: 200px;
-
 }
 
 
@@ -62,7 +53,7 @@ body {
     background-color: #F4F6F9;
     color: #161D2C;
     align-items: center;
-    border: solid 2px #E9ECF1;
+    border: solid 2px #B8C2CF;
     border-radius: 12px;
     top: 30px;
     right: 40px;
@@ -92,7 +83,8 @@ body {
     top: 87px;
     left: 200px;
     font-family: inter;
-    font-size: 16px;
+    font-size: 18px;
+    font-weight: 550;
 }
 
 .email-icon {
@@ -107,11 +99,19 @@ body {
 .location-icon {
 
   position: absolute;
-  top: 150px;
+  top: 152px;
   left: 520px;
   width: 23px;
   height: 23px;
   stroke-width: 2px;
+}
+
+.location {
+    position: absolute;
+    font-family: inter;
+    font-size: 16px;
+    bottom: 30px;
+    padding-left: 549px; 
 }
 
 .pfp-section {
@@ -128,9 +128,9 @@ body {
     border-radius: 50%;
     font-size: 56px;
     font-weight: 700;
-
     margin-top: 30px;
     margin-left: 30px;
+    border: 1.7px solid #cbd5e1;
 
 }
 
@@ -141,39 +141,42 @@ body {
     left: 252px;
     font-size: 15px;
     font-family: inter;
+    font-weight: 600;
 }
 
 .email {
 
     position: absolute;
-    font-size: 16.5px;
+    font-size: 17px;
     padding-left: 252px;
     bottom: 30px;
+    font-family: inter;
+  
 
 }
 
-.email-icon {
-  position: absolute;
-  top: 150px;
-  left: 220px;
-  width: 23px;
-  height: 23px;
-  stroke-width: 2px;
-}
+
 
 
 .location-label {
 
     position: absolute;
-    bottom: 47px;
+    bottom: 49px;
     font-size: 15px;
     font-family: inter;
     left: 549px;
+    font-weight: 600;
 
 }
 
-.membership-card {
+
+.topDisplay {
+
     position: absolute;
+    padding-left: 200px;
+    top: 40px;
+    font-size: 30px;
+    font-family: inter;
     
 }
 
@@ -192,10 +195,13 @@ body {
     border-radius: 12px;
     width: 860px;
     height: 80px;
-    border: 3px solid #f1f3f7;
     margin-left: 207px;
     justify-content: flex-start;
     position: absolute;
+    border: 1px solid #cbd5e1;
+
+   
+    
 
 }
 
@@ -253,11 +259,12 @@ body {
 
     width: 860px;
     height: 100px;
-    background-color:#e0e4ee; 
+    background-color:#E2E8F0; 
     border-radius: 15px;
     left: 207px;
     position: relative;
     top: 590px;
+    border: 1px solid #cbd5e1;
     
     
 }
@@ -270,27 +277,32 @@ body {
   background-color: #eef2f7;
   color: #1f2937;
   cursor: pointer;
-  position: absolute;
-  left: 270px;
-  top: 5px;
+  position: static;
+  margin-top: 3px;
 }
 
 .change-email-btn:hover {
-  background-color: #437fda;
+  background-color: #94A3B8;
 }
 
 .email-sect {
     position: absolute;
-    padding-bottom: 30px;
     padding-left: 25px;
-    font-size: 16px;
+    font-size: 17px;
+    font-family: inter;
+    margin-top: 4px;
+    display: flex;
+    gap: 10px;
 }
 
 .password-sect {
     position: absolute;
-    bottom: 50px;
+    bottom: 40.5px;
     padding-left: 25px;
-    font-size: 16px;
+    font-size: 17px;
+    font-family: inter;
+    display: flex;
+    
     
 }
 
@@ -310,36 +322,61 @@ body {
 }
 
 .changepass-btn:hover {
-  background-color: #52cf21;
+  background-color: #94A3B8;
 }
 
 .newpass {
 
     position: absolute;
-    margin-top: 30px;
+    margin-top: 34px;
+    margin-left: 24px;
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
+
+
+}
+
+.newpass button {
+    font-family: inter;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.newpass input {
+
+    font-family: inter;
+}
+
+
+
+.cancel-btn:hover {
+    background-color: #e2e8f0;
 }
 
 .pass-editing {
     
     position: absolute;
-    margin-top: 22px;
+    margin-top: 30px;
     margin-left: 24px;
-}
-
-
-.newpass {
-
-    position: absolute;
-    margin-left: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .name-change {
 
     position: absolute;
-    margin-top: 53px;
-    margin-left: 24px;
-    font-size: 15px;
+    margin-top: 60px;
+    margin-left: 25px;
+    font-size: 16px;
+    align-items: center;
+    display: flex;
+    gap: 12px;
+    font-family: inter;
 }
+
 
 .change-name-btn {
   display: flex;
@@ -349,14 +386,13 @@ body {
   background-color: #eef2f7;
   color: #1f2937;
   cursor: pointer;
-  position: absolute;
-  left: 155px;
-  top: 5px;
+  position: static;
+ 
 
 }
 
 .change-name-btn:hover {
-  background-color: red;
+  background-color: #94A3B8;
   
 }
 
@@ -375,10 +411,11 @@ body {
     border-radius: 12px;
     width: 860px;
     height: 80px;
-    border: 3px solid #f1f3f7;
+     border: 1px solid #cbd5e1;
     margin-left: 207px;
     position: absolute;
     margin-top: 600px;
+
 }
 
  .shield-icon {
@@ -418,11 +455,13 @@ body {
 
     width: 860px;
     height: 70px;
-    background-color:#bfccee; 
+    background-color:#E2E8F0; 
     border-radius: 15px;
     left: 207px;
     position: relative;
-    top: 697px;
+    top: 690px;
+    font-family: inter;
+    border: 1px solid #cbd5e1;
     
     
 }
@@ -457,9 +496,102 @@ body {
     color: #1f2937;
 }
 
+.email-editing {
+    position: absolute;
+    top: 5px;
+    left: 25px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+
+.input-email {
+
+   font-family: inter;
+   font-size: 16px;
+}
+
+.email-header {
+
+    font-family: inter;
+    font-size: 16px;
+}
+
+.save-email {
+
+    cursor: pointer;
+    font-size: 12px;
+    border-radius: 3px;
+    padding: 5px 14px;
+    margin-left: 10px;
+    border: 1px solid #cbd5e1;
+}
+
+.cancel-btn {
+
+    padding: 5px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background-color: #f8fafc;
+    color: #1f2937;
+    cursor: pointer;
+    font-family: Inter;
+    width: 60px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+    display: flex;
+    font-size: 15px;
+   
+    
+
+}
+
+.contbutton {
+
+    font-family: inter; 
+    width: 65px;
+    height: 22px;
+     align-items: center;
+    justify-content: center;
+    display: flex;
+    font-size: 15px;
+    cursor: pointer;
+    
+}
+
+.name-edit {
+
+    position: absolute;
+    top: 60px;
+    left: 25px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: inter;
+    font-size: 16.5px;
+}
+
+.cancel-display {
+
+    cursor: pointer;
+    font-family: inter;
+    font-size: 15px;
+}
+
+.confirm-display {
+
+    cursor: pointer;
+    font-family: inter;
+    font-size: 15px;
+
+}
+
+
+
 .membership-card {
   width: 860px;
-  margin: 24px auto 0;
   padding: 20px 24px;
   border-radius: 14px;
   border: 1px solid #cbd5e1;
@@ -472,7 +604,7 @@ body {
   text-align: left;
   position: absolute;
   bottom: 470px;
-  left: 307px;
+  margin-left: 207px;
 }
 
 .membership-eyebrow {
