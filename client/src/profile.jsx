@@ -17,7 +17,7 @@ export default function Profile() {
 
   
   const username = userPayload?.username || "User"
-  const [email, setEmail] = useState( userPayload?.email || "No email set");
+  const [email, setEmail] = useState( userPayload?.email);
 
   const [emailEdit, setEmailEdit] = useState(false);
   const [editedEmail, setEditedEmail] = useState("");
@@ -167,6 +167,27 @@ export default function Profile() {
       alert("Password cannot contain spaces");
       return;
     }
+
+    if (userPayload?.username && passwords.new_password.toLowerCase().includes(
+      userPayload.username.toLowerCase()
+    )
+    
+    ) { 
+
+      alert("Password cannot contain username.");
+      return;
+
+    }
+
+  if  (userPayload?.email && passwords.new_password.toLowerCase().includes(
+      userPayload.email.toLowerCase())) {
+
+        alert("Password cannot contain email!");
+        return;
+
+
+      }
+
 
     try {
 
