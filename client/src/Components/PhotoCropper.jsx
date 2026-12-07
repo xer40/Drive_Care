@@ -10,7 +10,8 @@
  * **Important functions (inputs -> outputs):**
  *
  * - `PhotoCropper({ file, onCancel, onDone })`: shows the crop window for `file`; calls `onDone(croppedFile)`
- *   with a 16:9 JPEG, or `onCancel()`.
+ *   with a 16:9 JPEG, or `onCancel()`. A photo the browser can't draw (e.g. HEIC in Chrome) is passed to
+ *   `onDone` unchanged.
  * - `cropToFile(image, view, frameWidth)` (private) -> Promise of the cropped File, drawn on a canvas.
  *
  * **Important data structures:**
@@ -201,7 +202,9 @@ function PhotoCropper({ file, onCancel, onDone }) {
             alt="Photo being cropped"
             draggable={false}
             onLoad={handleLoad}
-            onError={() => setError("This photo type can't be shown here. Please choose a JPG, PNG or WEBP photo.")}
+            // Some photos (like iPhone HEIC files in Chrome) can't be drawn by the browser, so they can't be cropped
+            // here. They're used as they are, and the feed crops them to 16:9 around the subject automatically
+            onError={() => onDone(file)}
             style={shown
               ? { width: shown.width, height: shown.height, transform: `translate(${shown.x}px, ${shown.y}px)` }
               : { visibility: "hidden" }}

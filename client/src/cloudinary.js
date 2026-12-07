@@ -32,8 +32,11 @@ import { authFetch } from './auth.js'
 const MAX_BYTES = 10 * 1024 * 1024
 
 // Checks a chosen file before uploading. Returns an error message, or '' if it's fine
+// Some browsers give iPhone HEIC photos no type, so those are recognised by their file name
+const isImage = (file) => file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name)
+
 export const checkPhotoFile = (file) => {
-  if (!file.type.startsWith('image/')) return 'Please choose an image file.'
+  if (!isImage(file)) return 'Please choose an image file.'
   if (file.size > MAX_BYTES) return 'Photos must be 10 MB or smaller.'
   return ''
 }
