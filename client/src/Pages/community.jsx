@@ -39,6 +39,7 @@ import { Link, useLocation, useSearchParams } from "react-router-dom"
 import { authFetch, getTokenPayload } from "../auth.js"
 import { checkPhotoFile, limitedPhoto, sizedPhoto, uploadPostPhoto } from "../cloudinary.js"
 import PhotoCropper from "../Components/PhotoCropper.jsx"
+import LinkedText from "../Components/LinkedText.jsx"
 import { VehiclePhoto } from "../VehiclePhoto.jsx"
 import "../Styles/community.css"
 
@@ -295,7 +296,7 @@ function PostComments({ postId, now, onCountChange }) {
                   </button>
                 </form>
               ) : (
-                <p>{comment.body}</p>
+                <p><LinkedText text={comment.body} /></p>
               )}
 
             </div>
@@ -1182,7 +1183,7 @@ function Community() {
                       </div>
                     </form>
                   ) : (
-                    <p className="community-post-text">{post.body}</p>
+                    <p className="community-post-text"><LinkedText text={post.body} /></p>
                   )}
 
                   {postActionError?.id === post.id && (
@@ -1318,7 +1319,7 @@ function Community() {
                         )}
                         <strong>{post.username || "DriveCare User"}</strong>
                       </div>
-                      {post.body?.trim() && <p>{post.body.trim()}</p>}
+                      {post.body?.trim() && <p><LinkedText text={post.body.trim()} /></p>}
                       {post.image_url && (
                         <img
                           className="community-trending-photo"

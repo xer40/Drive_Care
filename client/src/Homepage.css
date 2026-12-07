@@ -1532,3 +1532,19 @@
   background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
 }
+
+.dc-feed-text {
+  overflow-wrap: anywhere;
+}
+
+.dc-inline-link {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.dc-inline-link:hover {
+  color: #1d4ed8;
+}

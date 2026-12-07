@@ -670,6 +670,7 @@
 
   font-size: 14px;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 /* Every feed photo has the same 16:9 shape so the feed looks even (photos are cropped to it before upload) */
@@ -1201,4 +1202,16 @@
   100% {
     box-shadow: none;
   }
+}
+
+.dc-inline-link {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.dc-inline-link:hover {
+  color: #1d4ed8;
 }

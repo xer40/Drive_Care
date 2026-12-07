@@ -30,6 +30,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { authFetch, getToken, getTokenPayload, isLoggedIn } from './auth.js';
 import { uploadVehiclePhoto } from './cloudinary.js';
 import { VehiclePhoto, ChangePhotoButton } from './VehiclePhoto.jsx';
+import LinkedText from './Components/LinkedText.jsx';
 import { formatResetTime, useSubscription } from './subscriptionContext.js';
 import './Homepage.css';
 import { Link } from "react-router-dom";
@@ -674,7 +675,7 @@ const formatServiceDate = (date) =>
                       </div>
                       {post.topic && <span className="dc-tag">{post.topic}</span>}
                     </div>
-                    {post.body && <p className="dc-feed-text">{post.body}</p>}
+                    {post.body && <p className="dc-feed-text"><LinkedText text={post.body} /></p>}
                     {post.image_url && (
                       <div className="dc-feed-img-wrapper">
                         <img
