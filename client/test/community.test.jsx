@@ -1,4 +1,27 @@
 // @vitest-environment jsdom
+/**
+ * Tests for the community page, rendered in a fake browser (jsdom) with the API mocked.
+ *
+ * **Module name:** client/test/community.test  
+ * **Programmer(s):** Angel Saavedra, Daniel Ray  
+ * **Date:** 2026-12-07
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - Posting: rejects empty or space-only posts, posts with only a photo, creates posts in General by
+ *   default, and shows an error when posting fails.
+ * - Ownership: post options appear only on your own posts, deleting asks for confirmation, and My Posts
+ *   shows only yours.
+ * - Trending: the View link opens and highlights the post.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Vitest and Testing Library; `authFetch`, Cloudinary and the photo cropper are replaced by mocks.
+ *
+ * @module client/test/community.test
+ * @author Angel Saavedra, Daniel Ray
+ * @since 2026-12-07
+ */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import {

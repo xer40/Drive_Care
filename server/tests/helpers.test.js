@@ -1,3 +1,24 @@
+/**
+ * Unit tests for server/helpers.js.
+ *
+ * **Module name:** server/tests/helpers.test  
+ * **Programmer(s):** Daniel Ray  
+ * **Date:** 2026-12-07
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - Covers `isBlank`/`orNull`, `requireFields`, `requirePassword`, `requireEmail`, `requireDates`,
+ *   `buildUpdate`, `checkId` and `errorHandler` (each PostgreSQL error code -> status and message).
+ * - `throws400(fn, status)`, `fakeRes()` (private): assertion helper and a fake Express response.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Node's built-in test runner (`node --test`), so no test library is needed.
+ *
+ * @module server/tests/helpers.test
+ * @author Daniel Ray
+ * @since 2026-12-07
+ */
 // Unit tests for server/helpers.js (run with: node --test)
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');

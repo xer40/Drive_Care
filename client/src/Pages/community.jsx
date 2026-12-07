@@ -1,3 +1,39 @@
+/**
+ * Community page: a feed of posts from other owners with topics, photos, likes, comments, trending posts
+ *   and a My Posts filter.
+ *
+ * **Module name:** client/Pages/community  
+ * **Programmer(s):** Angel Saavedra, Daniel Ray, Kevin Aguilar, Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-10-12 (last updated 2026-12-07)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `Community()`: loads posts for the chosen tab and topic, the user's vehicles and trending posts.
+ * - `handleCreatePost(event)`: uploads the cropped photo (if any), then POSTs `{ topic, body, vehicle_id,
+ *   image_url }` to `/api/posts`.
+ * - `handleChoosePhoto(event)` / `chooseEditPhoto(event, postId)`: open the 16:9 crop window;
+ *   `finishCrop(file)` attaches the cropped photo to the new or edited post.
+ * - `handleLike(post)`: PUT or DELETE `/api/posts/:id/like` and updates the count.
+ * - `startPostEdit(post)`, `savePostEdit(event, post)`, `deletePost(post)`: edit or delete your own post
+ *   (`updatePost` sends the PATCH or DELETE).
+ * - `PostComments({ postId, now, onCountChange })`: loads, adds, edits and deletes comments under a post.
+ * - `EntryOptions(...)`: the edit/delete menu, which asks for confirmation before deleting.
+ * - `formatRelativeAge(timestamp, now)` -> "3h ago"; `engagementCount(post)` -> likes + comments.
+ *
+ * **Important data structures:**
+ *
+ * `posts` array; `openComments` array of post ids; `TOPICS` list used for the form and filter; `cropping`
+ *   `{ file, postId }` while a photo is being cropped.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Feed photos are shown at 16:9 (new ones are cropped before upload, older ones are cropped by
+ *   Cloudinary), so the feed stays even.
+ *
+ * @module client/Pages/community
+ * @author Angel Saavedra, Daniel Ray, Kevin Aguilar, Shafayat Ahmed Khan Chowdhury
+ * @since 2026-10-12 (last updated 2026-12-07)
+ */
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useLocation, useSearchParams } from "react-router-dom"
 import { authFetch, getTokenPayload } from "../auth.js"

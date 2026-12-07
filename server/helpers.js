@@ -2,12 +2,13 @@
  * Shared validation, ownership and error-handling helpers used by every route file.
  *
  * **Module name:** server/helpers  
- * **Programmer(s):** Daniel Ray  
- * **Date:** 2026-10-14 (last updated 2026-11-16)
+ * **Programmer(s):** Daniel Ray, Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-10-14 (last updated 2026-12-02)
  *
  * **Important functions (inputs -> outputs):**
  *
- * - `HttpError(status, message)`: class; throw it from any route to send that status and message.
+ * - `HttpError(status, message, extra?)`: class; throw it from any route to send that status and message
+ *   (plus any `extra` JSON fields, e.g. the AI limit's `code`).
  * - `isBlank(value)` -> boolean; `orNull(value)` -> value or null for empty form input.
  * - `requireFields(body, fields)`, `requirePassword(password)`, `requireEmail(email)`,
  *   `requireDates(body, fields)`: throw a 400 HttpError when input is invalid; return nothing otherwise.
@@ -32,8 +33,8 @@
  * routes automatically.
  *
  * @module server/helpers
- * @author Daniel Ray
- * @since 2026-10-14 (last updated 2026-11-16)
+ * @author Daniel Ray, Shafayat Ahmed Khan Chowdhury
+ * @since 2026-10-14 (last updated 2026-12-02)
  */
 const pool = require('./db');
 

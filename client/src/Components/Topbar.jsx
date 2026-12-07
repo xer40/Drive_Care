@@ -1,3 +1,37 @@
+/**
+ * Top bar with the DriveCare logo, the global search box, the AI plan badge and the logged-in user.
+ *
+ * **Module name:** client/Components/Topbar  
+ * **Programmer(s):** Angel Saavedra, Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-10-12 (last updated 2026-12-02)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `Topbar()`: renders the bar; Ctrl/Cmd + K focuses the search box.
+ * - `ensureSearchData()`: loads the user's vehicles, their maintenance records and community posts for
+ *   searching (cached for 30 seconds).
+ * - `matchesQuery(fields, query)`, `findGhostRest(rawQuery, pool)` -> whether an item matches, and the
+ *   rest of the word shown as inline autocomplete (Tab accepts it).
+ * - `selectItem(item)`: goes to the chosen vehicle, record, post or page, passing what to open in router
+ *   state.
+ * - `recordRecentSearch(term)`, `removeRecentSearch(term)`, `clearRecentSearches()`: recent searches kept
+ *   in localStorage (up to 5).
+ * - `handleInputKeyDown(event)`: arrow keys move through results, Enter opens one, Escape closes the list.
+ *
+ * **Important data structures:**
+ *
+ * Result groups (vehicles, records, posts, pages) built from the cached data; `QUICK_PAGES` list of app
+ *   pages; recent searches array in localStorage.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Search runs in the browser over data fetched once and cached briefly, so typing gives instant results
+ *   without a request per keystroke.
+ *
+ * @module client/Components/Topbar
+ * @author Angel Saavedra, Shafayat Ahmed Khan Chowdhury
+ * @since 2026-10-12 (last updated 2026-12-02)
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {

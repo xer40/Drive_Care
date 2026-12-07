@@ -3,8 +3,8 @@
  * user's vehicle data as context.
  *
  * **Module name:** server/routes/ai  
- * **Programmer(s):** Daniel Ray  
- * **Date:** 2026-10-14 (last updated 2026-11-16)
+ * **Programmer(s):** Daniel Ray, Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-10-14 (last updated 2026-12-06)
  *
  * **Important functions (inputs -> outputs):**
  *
@@ -12,7 +12,8 @@
  *   list, create, read, rename and delete the user's chats.
  * - `POST /api/conversations/:id/messages` and `POST /api/chat`: input `{ message, conversation_id?,
  *   vehicle_id? }`; output `{ conversation, messages, reply, tools_used }`.
- * - `sendMessage(userId, conversation, content)`: builds the prompt, runs the tool-calling loop, saves
+ * - `sendMessage(userId, conversation, content)`: refuses with 402 when a free user is past 3 prompts today or
+ *   10 this week (subscriptionStore.js); otherwise builds the prompt, runs the tool-calling loop, saves
  *   the question and answer, returns the reply.
  * - `buildVehicleContext(userId, vehicleId)` -> text summary of the vehicle, recent records and
  *   reminders for the system prompt.
@@ -30,8 +31,8 @@
  * after a successful reply, so a failed request never leaves an unanswered question.
  *
  * @module server/routes/ai
- * @author Daniel Ray
- * @since 2026-10-14 (last updated 2026-11-16)
+ * @author Daniel Ray, Shafayat Ahmed Khan Chowdhury
+ * @since 2026-10-14 (last updated 2026-12-06)
  */
 const express = require('express');
 const { ai, MODEL, withRetry, TEMPORARY_ERROR_CODES } = require('../gemini');

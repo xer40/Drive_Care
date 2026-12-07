@@ -1,3 +1,22 @@
+/**
+ * Pricing page: the free plan and DriveCare Pro, with the AI prompts left today and this week.
+ *
+ * **Module name:** client/Pages/Pricing  
+ * **Programmer(s):** Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-11-30 (last updated 2026-12-07)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `Pricing()`: shows both plans and the usage bars from the subscription context.
+ * - `handleCancel()`: cancels Pro (POST `/api/subscription/cancel`).
+ * - `handleResetTrial()`: demo control that resets the free prompt counts (POST `/api/subscription/reset-
+ *   trial`).
+ * - `formatDate(iso)` -> date shown for the renewal.
+ *
+ * @module client/Pages/Pricing
+ * @author Shafayat Ahmed Khan Chowdhury
+ * @since 2026-11-30 (last updated 2026-12-07)
+ */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { formatResetTime, useSubscription } from '../subscriptionContext.js'

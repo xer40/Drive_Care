@@ -1,3 +1,34 @@
+/**
+ * Chat with the AI diagnostic assistant about one vehicle, with a sidebar of past conversations.
+ *
+ * **Module name:** client/DiagnosticsChat  
+ * **Programmer(s):** Kevin Aguilar, Daniel Ray, Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-10-19 (last updated 2026-12-02)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `DiagnosticsChat({ vehicleId, vehicleName, initialMessage })`: shows the conversation, the input box
+ *   and the chat history.
+ * - `send(text)`: POSTs `{ message, conversation_id, vehicle_id }` to `/api/chat` and appends the reply;
+ *   opens the upgrade window when the free limit is reached (402).
+ * - `loadConversation(id)`, `deleteConversation(id, event)`: open or delete a past conversation
+ *   (`/api/conversations/:id`).
+ * - `handleSubmit(e)`, `handleKeyDown(e)` (Enter sends), `startOver()` (new conversation).
+ *
+ * **Important data structures:**
+ *
+ * `messages` array of `{ role, content, tools_used }`; `conversationId`; `conversations` list for the
+ *   history.
+ *
+ * **Algorithm / design choice:**
+ *
+ * The parent re-mounts this component with a new React `key` when the selected car changes, which resets
+ *   all chat state without extra code.
+ *
+ * @module client/DiagnosticsChat
+ * @author Kevin Aguilar, Daniel Ray, Shafayat Ahmed Khan Chowdhury
+ * @since 2026-10-19 (last updated 2026-12-02)
+ */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authFetch } from './auth.js'

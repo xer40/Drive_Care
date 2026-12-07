@@ -1,3 +1,30 @@
+/**
+ * Defines every page URL (client-side routing), which pages need a login, and the free-AI/Pro status
+ *   shared by every page.
+ *
+ * **Module name:** client/App  
+ * **Programmer(s):** Sopnel Saha, Kevin Aguilar, Daniel Ray, Angel Saavedra, Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-09-02 (last updated 2026-12-07)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `App()`: no props; returns `<SubscriptionProvider>` around the `<Routes>` table: `/`, `/login`,
+ *   `/register` (wrapped in RedirectIfLoggedIn) and `/home`, `/maintenance`, `/community`, `/pricing`,
+ *   `/profile` (wrapped in RequireAuth and Layout).
+ *
+ * **Important data structures:**
+ *
+ * React Router route table.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Wrapper components (Decorator pattern) add login checks and the shared page frame around each page,
+ *   instead of repeating that logic inside every page.
+ *
+ * @module client/App
+ * @author Sopnel Saha, Kevin Aguilar, Daniel Ray, Angel Saavedra, Shafayat Ahmed Khan Chowdhury
+ * @since 2026-09-02 (last updated 2026-12-07)
+ */
 import { Routes, Route } from 'react-router-dom'
 import Login from './Login.jsx'
 import Register from './Register.jsx'

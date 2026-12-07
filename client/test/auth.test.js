@@ -1,3 +1,24 @@
+/**
+ * Unit tests for the login handler (server/routes/authHandlers.js), with a fake database, bcrypt and token
+ *   signer.
+ *
+ * **Module name:** client/test/auth.test  
+ * **Programmer(s):** Angel Saavedra  
+ * **Date:** 2026-12-07
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - Successful login returns the user and token; wrong passwords, unknown usernames and non-text passwords
+ *   are rejected with 401; the password hash is never returned.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Dependency injection: the handler takes its tools as arguments, so the tests run without a database.
+ *
+ * @module client/test/auth.test
+ * @author Angel Saavedra
+ * @since 2026-12-07
+ */
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import authHandlers from "../../server/routes/authHandlers.js"
 

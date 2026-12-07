@@ -3,8 +3,8 @@
  * record form, a costs donut chart and the AI diagnostics chat.
  *
  * **Module name:** client/maint&diag  
- * **Programmer(s):** Kevin (GitHub: KevOrt04), Daniel Ray  
- * **Date:** 2026-10-12 (last updated 2026-11-16)
+ * **Programmer(s):** Kevin Aguilar, Daniel Ray, Shafayat Ahmed Khan Chowdhury, Sopnel Saha  
+ * **Date:** 2026-10-12 (last updated 2026-12-07)
  *
  * **Important functions (inputs -> outputs):**
  *
@@ -32,8 +32,8 @@
  * a chart library, to avoid an extra dependency.
  *
  * @module client/maint&diag
- * @author Kevin (GitHub: KevOrt04), Daniel Ray
- * @since 2026-10-12 (last updated 2026-11-16)
+ * @author Kevin Aguilar, Daniel Ray, Shafayat Ahmed Khan Chowdhury, Sopnel Saha
+ * @since 2026-10-12 (last updated 2026-12-07)
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";

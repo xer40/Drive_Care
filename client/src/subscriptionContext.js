@@ -1,3 +1,24 @@
+/**
+ * The shared subscription context, its default values and a helper for showing reset times.
+ *
+ * **Module name:** client/subscriptionContext  
+ * **Programmer(s):** Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-11-30 (last updated 2026-12-02)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `useSubscription()` -> the current plan and actions from `SubscriptionProvider`.
+ * - `formatResetTime(isoString)` -> when a limit resets, as a countdown and a day, e.g. "in 2h 15m (Today at
+ *   6:00 PM)", or "soon" when unknown.
+ *
+ * **Important data structures:**
+ *
+ * `DEFAULT_SUBSCRIPTION`: a free plan with 3 prompts a day and 10 a week, used until the server answers.
+ *
+ * @module client/subscriptionContext
+ * @author Shafayat Ahmed Khan Chowdhury
+ * @since 2026-11-30 (last updated 2026-12-02)
+ */
 import { createContext, useContext } from 'react'
 
 export const DAILY_PROMPT_LIMIT = 3

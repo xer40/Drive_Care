@@ -1,3 +1,25 @@
+/**
+ * Pop-up for upgrading to DriveCare Pro ($3.99/month) when a free user reaches the AI prompt limit.
+ *
+ * **Module name:** client/Components/UpgradeModal  
+ * **Programmer(s):** Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-11-30 (last updated 2026-12-02)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `UpgradeModal()`: shows the plan and a card form; Escape closes it.
+ * - `handleSubmit(event)`: checks the card fields, then calls `upgradeToPro` from the subscription context
+ *   (POST `/api/subscription/upgrade`). Payment is simulated.
+ * - `fillDemoCard()`: fills a test card for demos; `formatCardNumber(value)` -> digits grouped in fours.
+ *
+ * **Important data structures:**
+ *
+ * `cardholderName`, `cardNumber`, `expiry`, `cvc` form state.
+ *
+ * @module client/Components/UpgradeModal
+ * @author Shafayat Ahmed Khan Chowdhury
+ * @since 2026-11-30 (last updated 2026-12-02)
+ */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { formatResetTime, useSubscription } from '../subscriptionContext.js'

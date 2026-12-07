@@ -1,3 +1,36 @@
+/**
+ * Entry point of the DriveCare backend. Creates the Express app, registers global middleware, mounts every
+ *   route file under /api, and starts the HTTP server.
+ *
+ * **Module name:** server/index  
+ * **Programmer(s):** Daniel Ray, Kevin Aguilar, Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-09-02 (last updated 2026-11-30)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - Anonymous body-default middleware: input `req, res, next`; sets `req.body` to `{}` when no JSON body
+ *   was sent, then calls `next()`.
+ * - `GET /`: plain-text health message. `GET /api/test-db`: `{ success, message, timestamp }` from `SELECT
+ *   NOW()`.
+ * - Public routes from `routes/auth.js` are mounted before `requireAuth`; vehicles, maintenance,
+ *   reminders, posts, AI and subscription routes are mounted after it and require a valid JWT.
+ * - 404 handler and `errorHandler` (from helpers.js) are registered last so every unmatched URL or thrown
+ *   error becomes a JSON response.
+ *
+ * **Important data structures:**
+ *
+ * The Express middleware stack (an ordered list of functions each request passes through).
+ *
+ * **Algorithm / design choice:**
+ *
+ * Middleware chain (Chain of Responsibility): each request passes through CORS, JSON parsing,
+ *   authentication and finally a router. One `app.use('/api', requireAuth)` line protects every route
+ *   mounted after it.
+ *
+ * @module server/index
+ * @author Daniel Ray, Kevin Aguilar, Shafayat Ahmed Khan Chowdhury
+ * @since 2026-09-02 (last updated 2026-11-30)
+ */
 // Load environment variables from your server/.env file
 require('dotenv').config();
 const express = require('express');

@@ -1,3 +1,30 @@
+/**
+ * Profile page: your display name, email and AI plan, with sections to change the display name, email and
+ *   password.
+ *
+ * **Module name:** client/profile  
+ * **Programmer(s):** Sopnel Saha, Angel Saavedra, Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-11-01 (last updated 2026-12-07)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `Profile()`: loads the profile (`loadUserProfile`, GET `/api/users/me`) and shows it.
+ * - `handleDisplayChange()`, `handleChangeEmail()`: PATCH `/api/users/me` with the new display name or
+ *   email.
+ * - `handlePassVerification()`: checks the current password (POST `/api/users/me/password/verify`);
+ *   `handleChange()` then saves the new one (PUT `/api/users/me/password`) after checking it matches, is
+ *   8+ characters, has no spaces and doesn't contain the username or email.
+ * - `cancelPassChange()`, `arrowDir(isOpen)`: close the password form; arrow for each section.
+ *
+ * **Important data structures:**
+ *
+ * `passwords` form state `{ current_password, new_password, confirm_password }`; `accOpen` / `privOpen`
+ *   section state.
+ *
+ * @module client/profile
+ * @author Sopnel Saha, Angel Saavedra, Shafayat Ahmed Khan Chowdhury
+ * @since 2026-11-01 (last updated 2026-12-07)
+ */
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './profile.css';

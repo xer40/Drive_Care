@@ -1,3 +1,33 @@
+/**
+ * Keeps the logged-in user's AI plan (free or Pro) and prompt counts up to date for every page, and shows
+ *   the upgrade window when asked.
+ *
+ * **Module name:** client/SubscriptionProvider  
+ * **Programmer(s):** Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-11-30
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `SubscriptionProvider({ children })`: loads `/api/subscription` each time the page changes while
+ *   logged in and shares it through `SubscriptionContext`.
+ * - `refreshSubscription()`, `syncSubscription(next)`: reload or replace the current plan.
+ * - `upgradeToPro(card)`, `cancelSubscription()`, `resetTrial()`: call the subscription routes and update
+ *   the plan.
+ * - `openUpgradeModal(source)`, `closeUpgradeModal()`: show or hide the upgrade window.
+ *
+ * **Important data structures:**
+ *
+ * `subscription` object (plan, daily/weekly used and remaining, reset times).
+ *
+ * **Algorithm / design choice:**
+ *
+ * React Context (Provider pattern): one component owns the plan and every page reads it with
+ *   `useSubscription()`, instead of each page fetching it.
+ *
+ * @module client/SubscriptionProvider
+ * @author Shafayat Ahmed Khan Chowdhury
+ * @since 2026-11-30
+ */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { authFetch, isLoggedIn } from './auth.js'

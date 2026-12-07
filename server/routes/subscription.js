@@ -1,3 +1,22 @@
+/**
+ * Routes for the free AI limit and DriveCare Pro.
+ *
+ * **Module name:** server/routes/subscription  
+ * **Programmer(s):** Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-11-30 (last updated 2026-12-02)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `GET /api/subscription` -> the user's plan and prompts used and left today and this week.
+ * - `POST /api/subscription/upgrade`: input `{ card_number?, cardholder_name? }`; simulated payment, keeps
+ *   only the last 4 digits; output the Pro plan.
+ * - `POST /api/subscription/cancel` -> back to the free plan.
+ * - `POST /api/subscription/reset-trial` -> free prompt counts reset (demo control).
+ *
+ * @module server/routes/subscription
+ * @author Shafayat Ahmed Khan Chowdhury
+ * @since 2026-11-30 (last updated 2026-12-02)
+ */
 const express = require('express');
 const {
   getSubscription,

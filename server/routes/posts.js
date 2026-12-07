@@ -1,3 +1,38 @@
+/**
+ * Community feed API: posts, likes and comments. Any logged-in user can read; only the author can edit or
+ *   delete.
+ *
+ * **Module name:** server/routes/posts  
+ * **Programmer(s):** Daniel Ray, Angel Saavedra  
+ * **Date:** 2026-10-14 (last updated 2026-12-02)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `GET /api/posts?topic=&user_id=&sort=trending&limit=&offset=` -> posts with author, vehicle,
+ *   like_count, comment_count and liked_by_me; newest first, or most liked and commented with
+ *   `sort=trending`.
+ * - `GET /api/posts/topics` -> list of topics.
+ * - `POST /api/posts`: input `{ topic, body?, vehicle_id?, image_url? }` (text or a photo is required);
+ *   output the new post.
+ * - `GET|PATCH|DELETE /api/posts/:id`; `POST /api/posts/photo-upload` -> upload signature.
+ * - `PUT|DELETE /api/posts/:postId/like` -> new like count.
+ * - `GET|POST /api/posts/:postId/comments`; `PATCH|DELETE /api/comments/:id`.
+ * - `getPost(userId, postId)`, `assertPostExists(postId)`, `likeCount(postId)` (private): lookups shared
+ *   by the routes.
+ *
+ * **Important data structures:**
+ *
+ * `POST_SELECT` SQL with sub-queries for like and comment counts; `posts`, `comments`, `post_likes`
+ *   tables.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Likes use a (post_id, user_id) primary key so liking twice is impossible and PUT/DELETE are idempotent.
+ *
+ * @module server/routes/posts
+ * @author Daniel Ray, Angel Saavedra
+ * @since 2026-10-14 (last updated 2026-12-02)
+ */
 const express = require('express');
 const pool = require('../db');
 const { HttpError, isBlank, orNull, requireFields, buildUpdate, checkId, getOwnedVehicle } = require('../helpers');

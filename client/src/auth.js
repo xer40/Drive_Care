@@ -2,8 +2,8 @@
  * Client-side login helpers: stores the JWT and makes authenticated API calls.
  *
  * **Module name:** client/auth  
- * **Programmer(s):** Daniel Ray  
- * **Date:** 2026-10-14 (last updated 2026-11-16)
+ * **Programmer(s):** Daniel Ray, Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-10-14 (last updated 2026-12-02)
  *
  * **Important functions (inputs -> outputs):**
  *
@@ -11,7 +11,7 @@
  * - `getTokenPayload()` -> `{ id, username, exp }` decoded from the token (not verified), or null.
  * - `isLoggedIn()` -> true if a token exists and has not expired.
  * - `authFetch(path, { method, body })` -> Promise of the JSON response. Adds `Authorization: Bearer
- *   <token>`, throws an Error with the server's message on failure, and logs the user out on a 401. A
+ *   <token>`, throws an Error with the server's message (and its `status` and response `data`) on failure, and logs the user out on a 401. A
  *   File/Blob body is uploaded as-is with its own type; anything else is sent as JSON.
  *
  * **Important data structures:**
@@ -24,8 +24,8 @@
  * sessions themselves.
  *
  * @module client/auth
- * @author Daniel Ray
- * @since 2026-10-14 (last updated 2026-11-16)
+ * @author Daniel Ray, Shafayat Ahmed Khan Chowdhury
+ * @since 2026-10-14 (last updated 2026-12-02)
  */
 // Helpers for the JWT the backend returns from /api/login and /api/register.
 // The token is saved in localStorage and sent as "Authorization: Bearer <token>" on protected API calls

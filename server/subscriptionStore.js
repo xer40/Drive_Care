@@ -1,3 +1,35 @@
+/**
+ * Tracks each user's AI plan (free or Pro) and when they used their AI prompts, to enforce the free limit
+ *   of 3 prompts a day and 10 a week.
+ *
+ * **Module name:** server/subscriptionStore  
+ * **Programmer(s):** Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-11-30 (last updated 2026-12-02)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `getSubscription(userId)` -> plan, prompts used and remaining today and this week, and when they
+ *   reset.
+ * - `canUseAi(userId)` -> `{ allowed, subscription }`; Pro users are always allowed.
+ * - `incrementPromptUsage(userId)` -> records one prompt (called after the AI answers) and returns the new
+ *   counts.
+ * - `upgradeToPro(userId, card)`, `cancelPro(userId)`, `resetTrial(userId)` -> the updated plan.
+ * - `readStore()` / `writeStore(store)` (private): read and save `server/data/subscriptions.json`.
+ *
+ * **Important data structures:**
+ *
+ * Object mapping user id -> `{ plan, promptTimestamps[], subscribedAt, renewsAt, cardLast4 }`, saved as
+ *   JSON.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Sliding windows: each prompt's time is stored, and the daily and weekly counts are the timestamps from
+ *   the last 24 hours and 7 days, so limits free up gradually instead of all at midnight.
+ *
+ * @module server/subscriptionStore
+ * @author Shafayat Ahmed Khan Chowdhury
+ * @since 2026-11-30 (last updated 2026-12-02)
+ */
 const fs = require('fs');
 const path = require('path');
 

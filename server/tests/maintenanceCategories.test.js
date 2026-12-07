@@ -1,3 +1,24 @@
+/**
+ * Unit tests for server/maintenanceCategories.js.
+ *
+ * **Module name:** server/tests/maintenanceCategories.test  
+ * **Programmer(s):** Daniel Ray  
+ * **Date:** 2026-12-07
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - Checks that service names land in the right category, that the more specific category wins (e.g. "Oil
+ *   change and filter" is Oil & Fluids), that matching ignores case, and that blank or unknown names fall
+ *   back to Other.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Node's built-in test runner (`node --test`).
+ *
+ * @module server/tests/maintenanceCategories.test
+ * @author Daniel Ray
+ * @since 2026-12-07
+ */
 // Unit tests for server/maintenanceCategories.js (run with: node --test)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

@@ -1,3 +1,31 @@
+/**
+ * Sign-up page.
+ *
+ * **Module name:** client/Register  
+ * **Programmer(s):** Sopnel Saha, Daniel Ray, Shafayat Ahmed Khan Chowdhury, Kevin Aguilar  
+ * **Date:** 2026-10-07 (last updated 2026-12-05)
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `Register()`: shows the sign-up form.
+ * - `handleChange(e)`: updates `formData` as the user types.
+ * - `handleRegister(e)`: checks the email format and that the password has no spaces and isn't the
+ *   username or email, POSTs `{ username, email, password }` to `/api/register`, saves the returned JWT
+ *   and goes to `/home`.
+ *
+ * **Important data structures:**
+ *
+ * `formData` state `{ username, email, password }`.
+ *
+ * **Algorithm / design choice:**
+ *
+ * Inputs are checked in the browser for quick feedback; the server checks them again because requests do
+ *   not have to come from this page.
+ *
+ * @module client/Register
+ * @author Sopnel Saha, Daniel Ray, Shafayat Ahmed Khan Chowdhury, Kevin Aguilar
+ * @since 2026-10-07 (last updated 2026-12-05)
+ */
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { saveToken } from './auth.js'
