@@ -85,15 +85,23 @@ function PhotoCropper({ file, onCancel, onDone }) {
   const frameRef = useRef(null)
   const imageRef = useRef(null)
   const dragRef = useRef(null)
+  const linkRef = useRef(null) // the link the photo is currently loading from
 
-  const [source] = useState(() => URL.createObjectURL(file))
   const [frameWidth, setFrameWidth] = useState(0)
   const [size, setSize] = useState(null) // the photo's own width and height, once loaded
   const [view, setView] = useState(null)
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => () => URL.revokeObjectURL(source), [source])
+  // Show the chosen file. The link is made here, not during render, because React (in development) mounts
+  // components twice: a link made once and freed when the first copy unmounts would be dead before the photo
+  // loaded, and the photo would fail to show
+  useEffect(() => {
+    const link = URL.createObjectURL(file)
+    linkRef.current = link
+    imageRef.current.src = link
+    return () => URL.revokeObjectURL(link)
+  }, [file])
 
   // The frame's width depends on the screen, so measure it (and again if the window is resized)
   useEffect(() => {
@@ -198,13 +206,14 @@ function PhotoCropper({ file, onCancel, onDone }) {
         >
           <img
             ref={imageRef}
-            src={source}
             alt="Photo being cropped"
             draggable={false}
             onLoad={handleLoad}
             // Some photos (like iPhone HEIC files in Chrome) can't be drawn by the browser, so they can't be cropped
             // here. They're used as they are, and the feed crops them to 16:9 around the subject automatically
-            onError={() => onDone(file)}
+            onError={(event) => {
+              if (event.currentTarget.src === linkRef.current) onDone(file)
+            }}
             style={shown
               ? { width: shown.width, height: shown.height, transform: `translate(${shown.x}px, ${shown.y}px)` }
               : { visibility: "hidden" }}
