@@ -589,22 +589,6 @@
    OPTIONS BUTTON
    ========================================================== */
 
-.dc-options-btn {
-  border: none;
-
-  background: none;
-
-  color:
-    var(--dc-text-muted);
-
-  font-size: 1rem;
-
-  letter-spacing: 1px;
-
-  cursor: pointer;
-}
-
-
 /* ==========================================================
    VEHICLE CARDS
    ========================================================== */
@@ -872,21 +856,6 @@
   font-size: 0.95rem;
 }
 
-.dc-service-icon.orange {
-  background: #fff7ed;
-  color: #ea580c;
-}
-
-.dc-service-icon.amber {
-  background: #fefce8;
-  color: #ca8a04;
-}
-
-.dc-service-icon.slate {
-  background: #f1f5f9;
-  color: #475569;
-}
-
 .dc-service-icon.green {
   background: #ecfdf5;
   color: #10b981;
@@ -897,11 +866,6 @@
 .dc-service-icon.blue {
   background: #eff6ff;
   color: #2563eb;
-}
-
-.dc-service-icon.gray {
-  background: #f8fafc;
-  color: #64748b;
 }
 
 
@@ -935,19 +899,6 @@
 
   font-size: 0.85rem;
   font-weight: 700;
-}
-
-.dc-status-pill.amber {
-  padding: 2px 8px;
-
-  border-radius: 10px;
-
-  background-color: #fef3c7;
-
-  color: #b45309;
-
-  font-size: 0.68rem;
-  font-weight: 600;
 }
 
 .dc-service-sub {
@@ -1102,32 +1053,6 @@
 /* ==========================================================
    DEMO TOGGLE BUTTON
    ========================================================== */
-
-.dc-demo-toggle-btn {
-  padding: 6px 12px;
-
-  border:
-    1px solid
-    var(--dc-border-subtle);
-
-  border-radius: 8px;
-
-  background: #f1f5f9;
-
-  color:
-    var(--dc-primary-blue);
-
-  font-size: 0.8rem;
-  font-weight: 600;
-
-  cursor: pointer;
-
-  transition: all 0.15s ease;
-}
-
-.dc-demo-toggle-btn:hover {
-  background: #e2e8f0;
-}
 
 
 /* ==========================================================

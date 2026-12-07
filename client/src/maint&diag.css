@@ -133,34 +133,6 @@
 /* MAINTENANCE HISTORY */
 /* ============================= */
 
-.maintenance-card {
-  background-color: #f8fafc;
-
-  padding: 18px;
-  margin-bottom: 15px;
-
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
-
-  transition: transform 0.2s ease;
-}
-
-.maintenance-card:hover {
-  transform: translateY(-2px);
-  border-color: #93c5fd;
-}
-
-.maintenance-card h3 {
-  font-size: 17px;
-  color: #1e40af;
-  margin-bottom: 10px;
-}
-
-.maintenance-card p {
-  font-size: 14px;
-  color: #475569;
-  margin: 6px 0;
-}
 
 /* ============================= */
 /* AI DIAGNOSTICS */
@@ -467,13 +439,6 @@
   font-weight: 700;
   color: #111827;
   margin: 0;
-}
-
-.maintenance-page .diagnostics-icon {
-  font-size: 22px;
-  background-color: #eff6ff;
-  padding: 10px;
-  border-radius: 12px;
 }
 
 /* Description */
@@ -803,7 +768,6 @@
 
 /* COSTS HEADER */
 
-.maintenance-page .costs-header,
 .maintenance-page .common-services-header {
   display: flex;
   align-items: center;
@@ -812,7 +776,6 @@
   margin-bottom: 20px;
 }
 
-.maintenance-page .costs-header h2,
 .maintenance-page .common-services-header h2 {
   font-size: 17px;
   font-weight: 700;

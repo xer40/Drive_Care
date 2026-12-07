@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './profile.css';
 import { getTokenPayload, authFetch } from "./auth.js";
@@ -11,6 +11,8 @@ export default function Profile() {
   const { subscription } = useSubscription()
 
   const[accOpen, setAccOpen] = useState(false)
+  // Edit Profile opens the Account Information section, where the name, email and password are edited
+  const accountRef = useRef(null)
   const[privOpen, setPrivOpen] = useState(false)
   
   const userPayload = getTokenPayload();
@@ -242,7 +244,13 @@ return (
     </div>
 
   <div className = "top-part">
-    <button className = "edit-profile-btn">
+    <button
+      className = "edit-profile-btn"
+      onClick={() => {
+        setAccOpen(true)
+        accountRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+      }}
+    >
       <svg
         className="edit-profile-icon"
         viewBox="0 0 24 24"
@@ -317,7 +325,7 @@ return (
    
 
     
-    <div className="account-info">
+    <div className="account-info" ref={accountRef}>
     <svg className="profile-icon"
      fill="none"
      stroke="currentColor"

@@ -532,7 +532,6 @@ const formatServiceDate = (date) =>
                           <h3>{vehicles[0].year} {vehicles[0].make} {vehicles[0].model}</h3>
                           <p className="dc-vehicle-trim">{vehicles[0].trim}</p>
                         </div>
-                        <button className="dc-options-btn">•••</button>
                       </div>
 
                       <div className="dc-vehicle-tags">
@@ -559,7 +558,6 @@ const formatServiceDate = (date) =>
                           🛣 {Number(car.current_mileage || 0).toLocaleString()} miles
                         </span>
                       </div>
-                      <button className="dc-options-btn">•••</button>
                     </div>
                   ))}
 
