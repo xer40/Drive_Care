@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import React from "react"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import {
     render,
@@ -36,12 +35,24 @@ vi.mock("../src/auth.js", () => ({
 vi.mock("../src/cloudinary.js", () => ({
     checkPhotoFile: vi.fn(),
     limitedPhoto: (url) => url,
+    sizedPhoto: (url) => url,
     uploadPostPhoto: vi.fn()
 }))
 
 vi.mock("../src/VehiclePhoto.jsx", () => ({
     VehiclePhoto: () => null
 }))
+
+// The 16:9 crop window needs a real browser to measure the photo, so here it accepts the photo as chosen
+vi.mock("../src/Components/PhotoCropper.jsx", async () => {
+    const { useEffect } = await import("react")
+    return {
+        default: function PhotoCropper({ file, onDone }) {
+            useEffect(() => onDone(file), [file, onDone])
+            return null
+        }
+    }
+})
 
 
 // Sample community posts

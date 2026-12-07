@@ -1,9 +1,12 @@
+// Builds the POST /api/login handler. Its tools are passed in, so tests can give it fakes instead of the
+// real database (see client/test/auth.test.js); routes/auth.js passes the real ones
 function createLoginHandler({
     pool,
     bcrypt,
     signToken,
     requireFields,
-    HttpError
+    HttpError,
+    userColumns = 'id, username, email, avatar_url, display_name, created_at, updated_at'
 }) {
     return async (req, res) => {
         const { username, password } = req.body;
@@ -11,9 +14,7 @@ function createLoginHandler({
         requireFields(req.body, ['username', 'password']);
 
         const result = await pool.query(
-            `SELECT id, username, email, avatar_url,
-            created_at, updated_at, password_hash
-            FROM users WHERE username = $1`,
+            `SELECT ${userColumns}, password_hash FROM users WHERE username = $1`,
             [String(username).trim()]
         );
 
@@ -24,6 +25,7 @@ function createLoginHandler({
                 ? await bcrypt.compare(password, row.password_hash)
                 : false;
 
+        // Same message for unknown users and wrong passwords, so nobody can probe for valid usernames
         if (!passwordMatches) {
             throw new HttpError(
                 401,

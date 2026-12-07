@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const pool = require('../db');
 const { signToken } = require('../middleware/auth');
 const { HttpError, requireFields, requirePassword, requireEmail } = require('../helpers');
+const { createLoginHandler } = require('./authHandlers');
 
 const router = express.Router();
 
@@ -39,34 +40,7 @@ router.post('/register', async (req, res) => {
 });
 
 // Log In an Existing User by Checking the Hashed Password
-router.post('/login', async (req, res) => {
-  const { username, password } = req.body;
-  requireFields(req.body, ['username', 'password']);
-
-  // Look up the stored hash for this username
-  const result = await pool.query(`SELECT ${USER_COLUMNS}, password_hash FROM users WHERE username = $1`, [String(username).trim()]);
-  const row = result.rows[0];
-
-  // Compare the plain text password against the stored bcrypt hash
-  const passwordMatches = row && typeof password === 'string' ? await bcrypt.compare(password, row.password_hash) : false;
-
-  // Use the same message for unknown users and wrong passwords so attackers can't probe for valid usernames
-  if (!passwordMatches) {
-    console.log(`Login failed for user: ${username}`);
-    throw new HttpError(401, 'Invalid username or password.');
-  }
-
-  const { password_hash, ...user } = row;
-
-  console.log(`Successfully logged in user: ${user.username}`);
-  return res.json({
-    success: true,
-    message: 'Login successful!',
-    username: user.username,
-    user,
-    token: signToken(user),
-  });
-});
+router.post('/login', createLoginHandler({ pool, bcrypt, signToken, requireFields, HttpError, userColumns: USER_COLUMNS }));
 
 module.exports = router;
 module.exports.USER_COLUMNS = USER_COLUMNS;
