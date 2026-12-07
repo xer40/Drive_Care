@@ -9,7 +9,7 @@
  *
  * - `ai`: the Gemini client (`ai.models.generateContent(...)`).
  * - `MODEL`: the model name, from `GEMINI_MODEL` in .env.
- * - `withRetry(request, attempts)`: re-runs a Gemini call on temporary errors (429/500/503/504).
+ * - `withRetry(request, attempts)`: re-runs a Gemini call on temporary errors (`TEMPORARY_ERROR_CODES`: 429/500/503/504).
  *
  * **Algorithm / design choice:**
  *
@@ -44,4 +44,4 @@ const withRetry = async (request, attempts = 3) => {
   }
 };
 
-module.exports = { ai, MODEL, withRetry };
+module.exports = { ai, MODEL, withRetry, TEMPORARY_ERROR_CODES };

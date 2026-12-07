@@ -34,7 +34,7 @@
  * @since 2026-10-14 (last updated 2026-11-16)
  */
 const express = require('express');
-const { ai, MODEL, withRetry } = require('../gemini');
+const { ai, MODEL, withRetry, TEMPORARY_ERROR_CODES } = require('../gemini');
 const pool = require('../db');
 const { HttpError, isBlank, orNull, requireFields, buildUpdate, checkId, getOwnedVehicle, getToday } = require('../helpers');
 const { TOOL_DECLARATIONS, runTool } = require('../aiTools');
