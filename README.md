@@ -1,15 +1,19 @@
 # Drive_Care
 
-A full-stack web app for tracking your car's maintenance and getting help with car problems from an AI diagnostic chatbot. Users create an account, log in, and ask the chatbot about symptoms. The chatbot answers using that user's vehicle details and service history.
+A full-stack web app for tracking your car's maintenance and getting help with car problems from an AI diagnostic assistant. Users add their cars, log services (by hand or by scanning a mechanic's invoice), see what they spend, ask the AI about symptoms, and swap tips with other owners in a community feed.
 
 ## Features
 
-- **Accounts:** sign up and log in. Passwords are hashed with bcrypt and never stored in plain text.
+- **Accounts:** sign up, log in and log out. Passwords are hashed with bcrypt and never stored in plain text. The profile page changes your display name, email and password (after re-entering the current one).
 - **Logins with tokens:** signing up or logging in returns a JSON Web Token (JWT) that is valid for 1 hour, so new users are logged in straight away.
-- **AI diagnostic chatbot:** diagnoses car problems with Google Gemini. It matches the symptoms against known problems for that year, make and model, uses the user's service history to rule out parts that were recently fixed, and flags overdue maintenance. It can look things up in the database while it works (older records, reminders, past conversations, community posts). Conversations are saved so they can be continued later.
-- **Garage:** vehicles, maintenance records and service reminders.
-- **Community:** posts, comments and likes.
-- **Protected routes:** everything except sign-up and login needs a token, and users can only change their own data.
+- **Garage:** add vehicles with photos, and see each car's mileage, last service and spending on the homepage.
+- **Maintenance tracking:** log, edit and delete services. Each record is sorted into a category (Brakes, Tires, Oil & Fluids, ...) for the costs chart and the stats.
+- **AI invoice scanner:** upload a PDF or photo of a mechanic's invoice; the AI reads it and fills in one record per service, with tax and shop fees shared out by cost. You review everything before it's saved.
+- **AI diagnostic assistant:** diagnoses car problems with Google Gemini. It matches the symptoms against known problems for that year, make and model, uses the user's service history to rule out parts that were recently fixed, and flags overdue maintenance. It can look things up in the database while it works (older records, reminders, past conversations, community posts). Past conversations can be reopened from the chat history sidebar.
+- **Free AI limit and DriveCare Pro:** free users get 3 AI prompts a day (10 a week). DriveCare Pro ($3.99/month) removes the limit. Payment is simulated for the demo.
+- **Community:** posts with photos, likes, comments, topics, trending posts and a My Posts filter. Photos are cropped to 16:9 when you add them, so the feed stays even.
+- **Global search:** the top bar searches your vehicles, maintenance records, community posts and pages, with autocomplete.
+- **Protected pages and routes:** every page except login and sign-up needs you to be logged in, and every API route except sign-up and login needs a token. Users can only change their own data.
 
 ## Tech stack
 
@@ -17,37 +21,53 @@ A full-stack web app for tracking your car's maintenance and getting help with c
 |---|---|
 | Frontend | React 19, Vite, React Router |
 | Backend | Node.js, Express 5 |
-| Database | PostgreSQL (via `pg`) |
+| Database | PostgreSQL on Supabase (via `pg`) |
 | Login and security | bcrypt, jsonwebtoken |
 | AI | Google Gen AI SDK (Gemini) |
+| Photos | Cloudinary (signed uploads straight from the browser) |
+| Tests | Node's built-in test runner (server), Vitest and Testing Library (client) |
 
 ## Project structure
 
 ```
 Drive_Care/
-├── client/                 # React frontend (Vite)
-│   └── src/
-│       ├── App.jsx             # Picks which page to show for each URL
-│       ├── main.jsx            # Starts the app and sets up the router
-│       ├── index.css           # Global styles
-│       ├── auth.js             # Login token helpers and authFetch for calling protected API routes
-│       ├── RequireAuth.jsx     # Wraps a page so only logged-in users can open it
-│       ├── AuthLayout.jsx      # Shared layout for the login and sign-up pages, styled by AuthLayout.css
-│       ├── Login.jsx           # Login page (/ and /login)
-│       ├── Register.jsx        # Sign-up page (/register)
-│       ├── maint&diag.jsx      # Maintenance and diagnostics page (/maintenance), styled by maint&diag.css
-│       ├── DiagnosticsChat.jsx # AI diagnostics chat used on /maintenance, styled by DiagnosticsChat.css
-│       ├── Markdown.jsx        # Formats the AI's replies (headings, bold, lists)
-│       └── assets/             # Background images
-├── server/                 # Express backend
-│   ├── index.js            # App setup, mounts the route files
-│   ├── db.js               # Database connection pool
-│   ├── schema.sql          # Creates every table in an empty database
-│   ├── helpers.js          # Validation helpers and the error handler
-│   ├── aiTools.js          # Read-only database lookups the AI chatbot can run
-│   ├── middleware/auth.js  # JWT check (requireAuth)
-│   └── routes/             # auth, users, vehicles, maintenance, reminders, posts, ai
-└── .github/workflows/      # GitHub Actions CI
+├── client/                     # React frontend (Vite)
+│   ├── src/
+│   │   ├── App.jsx                 # Picks which page to show for each URL
+│   │   ├── main.jsx                # Starts the app and sets up the router
+│   │   ├── auth.js                 # Login token helpers and authFetch for calling protected API routes
+│   │   ├── RequireAuth.jsx         # Wraps a page so only logged-in users can open it
+│   │   ├── RedirectIfLoggedIn.jsx  # Sends logged-in users from the login and sign-up pages to /home
+│   │   ├── AuthLayout.jsx          # Shared layout for the login and sign-up pages
+│   │   ├── Login.jsx, Register.jsx # Login (/ and /login) and sign-up (/register)
+│   │   ├── Homepage.jsx            # Dashboard (/home)
+│   │   ├── maint&diag.jsx          # Maintenance and diagnostics (/maintenance), including the invoice scanner
+│   │   ├── DiagnosticsChat.jsx     # AI chat and chat history, used on /maintenance
+│   │   ├── Markdown.jsx            # Formats the AI's replies (headings, bold, lists)
+│   │   ├── profile.jsx             # Profile and account settings (/profile)
+│   │   ├── cloudinary.js           # Photo uploads and resized photo links
+│   │   ├── VehiclePhoto.jsx        # A car's photo, and the button to change it
+│   │   ├── SubscriptionProvider.jsx, subscriptionContext.js  # Free AI limit and Pro status for every page
+│   │   ├── Pages/                  # community.jsx (/community), Pricing.jsx (/pricing)
+│   │   ├── Components/             # Layout, Topbar (with global search), navbar, UpgradeModal, PhotoCropper
+│   │   ├── Styles/                 # Stylesheets for the shared components and pages
+│   │   └── assets/                 # Images
+│   └── test/                   # Client tests (Vitest): login handler and community page
+├── server/                     # Express backend
+│   ├── index.js                # App setup, mounts the route files
+│   ├── db.js                   # Database connection pool
+│   ├── schema.sql              # Creates every table in an empty database
+│   ├── helpers.js              # Validation helpers and the error handler
+│   ├── gemini.js               # Shared Gemini client, with retries on busy errors
+│   ├── aiTools.js              # Read-only database lookups the AI assistant can run
+│   ├── serviceReportScan.js    # Reads a mechanic's invoice with Gemini and checks the result
+│   ├── maintenanceCategories.js # Sorts services into categories
+│   ├── cloudinary.js           # Signs photo uploads
+│   ├── subscriptionStore.js    # Free AI limits and Pro status (saved in server/data/subscriptions.json)
+│   ├── middleware/auth.js      # JWT check (requireAuth)
+│   ├── routes/                 # auth (+ authHandlers), users, vehicles, maintenance, reminders, posts, ai, subscription
+│   └── tests/                  # Server tests (node --test): validation helpers and categories
+└── .github/workflows/          # GitHub Actions CI
 ```
 
 ## Getting started
@@ -144,33 +164,46 @@ npm run dev
 
 Open the address Vite prints (usually `http://localhost:5173`).
 
+### 5. Run the tests
+
+```bash
+cd server && npm test
+cd client && npm test     # Vitest
+```
+
+The server tests cover the validation helpers, the error messages users see and the maintenance categories. The client tests cover the login handler and the community page (posting, photos, editing and who can see which options). Neither needs the database or a Gemini key.
+
 ## Pages
 
 | Path | Page |
 |---|---|
 | `/` and `/login` | Log in |
 | `/register` | Create an account (linked from the login page) |
-| `/maintenance` | Maintenance and diagnostics: vehicle overview, next service, Quick Diagnostics, stats, maintenance history, costs and the AI diagnostics chat |
+| `/home` | Dashboard: your vehicles, stats, recent maintenance, trending community posts, and a quick question box for the AI |
+| `/maintenance` | Maintenance and diagnostics: vehicle overview, stats, maintenance records, add/edit record (with the invoice scanner), costs chart and the AI diagnostics chat |
+| `/community` | Community feed: post with an optional photo and tagged car, filter by topic, trending posts, My Posts, likes and comments |
+| `/pricing` | Free plan and DriveCare Pro, with your AI prompts left today and this week |
+| `/profile` | Display name, email, password, and your AI plan |
 
-Logging in and creating an account both save the token in the browser's `localStorage` under the key `token`, then take you to `/maintenance`. Creating an account logs you in, so there is no need to log in again.
+Logging in and creating an account both save the token in the browser's `localStorage` under the key `token`, then take you to `/home`. Creating an account logs you in, so there is no need to log in again.
 
-`/maintenance` is logged-in only. Opening it without a token, or with one that has expired, sends you to the login page with "Please log in to continue." To make another page logged-in only, wrap it in `RequireAuth` in [`App.jsx`](client/src/App.jsx):
+Every page except login and sign-up is logged-in only. Opening one without a token, or with one that has expired, sends you to the login page with "Please log in to continue." Opening the login or sign-up page while logged in sends you to `/home`. To make a new page logged-in only, wrap it in `RequireAuth` in [`App.jsx`](client/src/App.jsx):
 
 ```jsx
-<Route path="/garage" element={<RequireAuth><Garage /></RequireAuth>} />
+<Route path="/garage" element={<RequireAuth><Layout><Garage /></Layout></RequireAuth>} />
 ```
 
 This check only decides what the browser shows. The server still verifies the token on every protected request.
 
-The login and sign-up pages share one layout, [`AuthLayout.jsx`](client/src/AuthLayout.jsx): a photo with the DriveCare headline and features fills the left 2/3 of the screen, and the form sits in a card on the right 1/3 (never narrower than 400px). Below 900px wide the photo is hidden and the form fills the screen. The password field has a show/hide button. All of their styling is in `AuthLayout.css`.
+The login and sign-up pages share one layout, [`AuthLayout.jsx`](client/src/AuthLayout.jsx): a photo with the DriveCare headline fills the left 2/3 of the screen, and the form sits in a card on the right. Below 900px wide the photo is hidden and the form fills the screen. Sign-up checks the email format and rejects passwords with spaces or that match the username or email.
 
 On `/maintenance`:
 
-- **Vehicle picker:** lists the logged-in user's vehicles from the API. Picking a car points the AI chat at that car.
-- **AI diagnostics chat:** opens from the "Diagnose Issue" tab, or from the Quick Diagnostics card. Type a symptom (or pick a Common Issues chip) and press "Diagnose with AI"; the chat opens and sends the question. Follow-up questions continue the same conversation, and "New conversation" starts over. Under each answer the chat shows what the AI checked, such as "Checked your maintenance records".
-- **Everything else on the page is sample data** kept in the page itself: the vehicle overview card, next service, stats, history table and costs. See [Project status](#project-status).
+- **Vehicle picker:** lists your vehicles. Picking a car switches the overview, records, stats, costs and the AI chat to that car.
+- **Add Record:** fill in a service by hand, or use **Scan a service report**: upload a PDF or photo (JPG, PNG, WEBP or HEIC, up to 10 MB) of a mechanic's invoice. The AI fills in a list with one row per service. Anything it couldn't read is left empty; fix or remove rows, then save them all at once.
+- **AI diagnostics chat:** opens from the "Diagnose Issue" tab, the Quick Diagnostics card or the homepage question box. Follow-up questions continue the same conversation, past conversations can be reopened from the history sidebar, and under each answer the chat shows what the AI checked, such as "Checked your maintenance records". Free users get 3 prompts a day (10 a week); after that the upgrade window opens.
 
-The page is a light design and sets `color-scheme: light`, so text boxes stay readable when the computer is in dark mode. New pages should do the same or set input text colours explicitly.
+On `/community`, choosing a photo opens a crop window with a 16:9 frame: drag (or use the arrow keys) and zoom to pick the part to keep. Only that part is uploaded. Older photos are cropped to 16:9 when shown.
 
 ## Database
 
@@ -178,7 +211,7 @@ PostgreSQL 17. [`server/schema.sql`](server/schema.sql) is the full definition a
 
 | Table | Holds | Belongs to |
 |---|---|---|
-| `users` | Accounts: `username`, `email`, `password_hash`, `avatar_url` | |
+| `users` | Accounts: `username`, `email`, `password_hash`, `avatar_url`, `display_name` | |
 | `vehicles` | A user's cars: `make`, `model`, `year`, `vin`, `current_mileage`, `photo` (Cloudinary link) | `users` |
 | `maintenance_records` | Services done: `service_type`, `service_date`, `mileage`, `cost`, `service_location` (where it was done) | `vehicles` |
 | `reminders` | Services coming up: `service_type`, `due_date`, `due_mileage`, `is_done` | `vehicles` |
@@ -198,6 +231,8 @@ Rules the database enforces:
 - **Deleting a vehicle** removes its maintenance records and reminders. Posts and conversations that tagged it are kept and lose the tag.
 - **`updated_at`** is set by a trigger on every update, so the server never sets it. `reminders`, `post_likes` and `ai_messages` have no `updated_at`.
 - **IDs** are assigned by the database and can't be set by hand.
+
+Free AI prompt counts and Pro status are not in the database: [`subscriptionStore.js`](server/subscriptionStore.js) keeps them in `server/data/subscriptions.json`, which is created on first use and is not committed.
 
 Row level security is switched on for every table with no policies. That blocks access through the database host's public API; the server is unaffected because it connects as the table owner.
 
@@ -239,9 +274,10 @@ const { vehicle } = await authFetch('/api/vehicles', {
 | `POST` | `/api/register` | `username`, `email`, `password` | Creates an account. `email` must be a valid address and `password` at least 8 characters. Returns `token` (valid 1 hour) and `user`, same as login |
 | `POST` | `/api/login` | `username`, `password` | Returns `token` (valid 1 hour) and `user` |
 | `GET` | `/api/users/me` | | Your profile |
-| `PATCH` | `/api/users/me` | `username`, `email`, `avatar_url` | `email` must be a valid address |
-| `PUT` | `/api/users/me/password` | `current_password`, `new_password` | `new_password` must be at least 8 characters |
-| `DELETE` | `/api/users/me` | `password` | Deletes your account and everything in it |
+| `PATCH` | `/api/users/me` | `username`, `email`, `avatar_url`, `display_name` | `email` must be a valid address |
+| `POST` | `/api/users/me/password/verify` | `current_password` | Checks your current password before the profile page lets you change it. `403` if it's wrong |
+| `PUT` | `/api/users/me/password` | `current_password`, `new_password` | `new_password` must be at least 8 characters. `403` if `current_password` is wrong |
+| `DELETE` | `/api/users/me` | `password` | Deletes your account and everything in it. Not used by a page yet |
 | `GET` | `/api/users/:id` | | Public profile (no email) |
 
 ### Vehicles
@@ -264,6 +300,8 @@ const { vehicle } = await authFetch('/api/vehicles', {
 | `GET` | `/api/vehicles/:vehicleId/maintenance` | |
 | `GET` | `/api/vehicles/:vehicleId/maintenance/summary` | none. Optional `?period=year` (default), `month` or `all` |
 | `POST` | `/api/vehicles/:vehicleId/maintenance` | `service_type`, `service_date`, optional `mileage`, `cost`, `service_location` |
+| `POST` | `/api/vehicles/:vehicleId/maintenance/scan` | the file itself as the request body, with its `Content-Type` (PDF, JPEG, PNG, WEBP or HEIC, up to 10 MB). Saves nothing |
+| `POST` | `/api/vehicles/:vehicleId/maintenance/batch` | `records`: 1 to 30 records shaped like the single `POST` above, saved all or nothing |
 | `GET` | `/api/maintenance/:id` | |
 | `PATCH` | `/api/maintenance/:id` | any of the fields above |
 | `DELETE` | `/api/maintenance/:id` | |
@@ -291,24 +329,22 @@ Every record these routes return also has a `category` and `category_icon`, work
 
 `total_spent`, `records_in_period` and `cost_by_category` cover the chosen period (this calendar year, this calendar month, or all time). `cost_by_category` always lists every category in the same order, with `0` for unused ones. `last_service` is `null` when there are no records. `upcoming_services` and `overdue_services` count the vehicle's open reminders.
 
-**Connecting the maintenance page's add-record form.** The form's fields map to the API like this:
+**Scanning an invoice.** `POST .../maintenance/scan` sends the file to Gemini, which must answer in a fixed JSON shape. The answer is still checked like user input: a date in the future, an impossible mileage or a negative cost becomes `null` for the user to fill in, and a file with no services returns `422`. Tax, shop supplies and discounts that aren't tied to one service are shared out across the services in proportion to their cost, so the records add up to what was paid. It returns a draft to review:
 
-| Form field | API field |
-|---|---|
-| `service` | `service_type` |
-| `date` | `service_date` (`YYYY-MM-DD`, which is what `<input type="date">` gives) |
-| `mileage` | `mileage` |
-| `cost` | `cost` |
-| `location` | `service_location` |
-
-```js
-await authFetch(`/api/vehicles/${vehicleId}/maintenance`, {
-  method: 'POST',
-  body: { service_type: service, service_date: date, mileage, cost, service_location: location },
-})
+```json
+{
+  "service_date": "2026-11-01",
+  "mileage": 50000,
+  "service_location": "Valvoline",
+  "services": [
+    { "service_type": "Oil change", "cost": 55, "category": "Oil & Fluids", "category_icon": "🛢️" },
+    { "service_type": "Front brake pads", "cost": 165, "category": "Brakes", "category_icon": "🛑" }
+  ],
+  "fees_and_tax": 20
+}
 ```
 
-Use `record.category` and `record.category_icon` from the API instead of the sample data's `category` / `icon`. Edit with `PATCH /api/maintenance/:id` and delete with `DELETE /api/maintenance/:id`.
+The page then saves the reviewed services with `POST .../maintenance/batch`, one record each, in a single database transaction.
 
 Logging or editing a record with a `mileage` higher than the vehicle's `current_mileage` raises the vehicle's `current_mileage` to match. It is never lowered, so older records and deletions don't wind it back.
 
@@ -328,7 +364,7 @@ Any logged-in user can read posts and comments. Only the author can edit or dele
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| `GET` | `/api/posts` | | Newest first. Optional `?topic=` (ignores capitals), `?user_id=`, `?limit=` (max 100), `?offset=` |
+| `GET` | `/api/posts` | | Newest first, or most liked and commented with `?sort=trending`. Optional `?topic=` (ignores capitals), `?user_id=`, `?limit=` (max 100), `?offset=` |
 | `GET` | `/api/posts/topics` | | Topics in use with their `post_count`, most popular first |
 | `POST` | `/api/posts/photo-upload` | | Returns a one-time signature for uploading a post photo to Cloudinary |
 | `POST` | `/api/posts` | `topic`, optional `body`, `image_url`, `vehicle_id` | `vehicle_id` must be one of your vehicles. `image_url` must be a photo uploaded through DriveCare |
@@ -356,7 +392,7 @@ Posts include `username`, `avatar_url`, `vehicle_make`, `vehicle_model`, `vehicl
 | `DELETE` | `/api/conversations/:id` | | |
 | `POST` | `/api/conversations/:id/messages` | `content` | Asks a question in that conversation |
 
-Both ways of asking return `reply`, the two saved `messages` (yours and the assistant's), the `conversation`, and `tools_used`, the names of the database lookups the AI ran for that answer.
+Both ways of asking return `reply`, the two saved `messages` (yours and the assistant's), the `conversation`, `tools_used` (the names of the database lookups the AI ran for that answer) and the updated `subscription`. A free user past 3 prompts today or 10 this week gets `402` with `code: "AI_LIMIT_REACHED"`; a prompt only counts once the answer is saved.
 
 How the chatbot works ([`routes/ai.js`](server/routes/ai.js)):
 
@@ -375,6 +411,15 @@ How the chatbot works ([`routes/ai.js`](server/routes/ai.js)):
   Every lookup is read-only and filtered by the logged-in user's id on the server. The AI picks a lookup and its arguments but never writes SQL, so it can't read another user's private data. Community posts are the exception by design: every logged-in user can already see them in the feed.
 - **Reliability:** temperature is 0.4 so the same question gets a consistent diagnosis. Temporary Gemini errors (429, 500, 503, 504) are retried up to 3 times; if Gemini is still unavailable the API answers `503` with "The AI assistant is busy right now." An empty reply is retried once.
 
+### Subscription (free AI limit and Pro)
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| `GET` | `/api/subscription` | | Your plan and prompts used and left, today and this week |
+| `POST` | `/api/subscription/upgrade` | optional `card_number`, `cardholder_name` | Simulated payment: only the last 4 digits of the card are kept |
+| `POST` | `/api/subscription/cancel` | | Back to the free plan |
+| `POST` | `/api/subscription/reset-trial` | | Resets your free prompt counts. Used by the Pricing page's demo controls |
+
 ### `GET /api/test-db`
 
 Checks the database connection and returns the database's current time.
@@ -390,25 +435,19 @@ Checks the database connection and returns the database's current time.
 
 ## Project status
 
-What works end to end today:
+Everything above works end to end, from the browser through the API to the database.
 
-- Creating an account and logging in, from the browser through to the database.
-- The vehicle picker and the AI diagnostics chat on `/maintenance`.
-- Every API route listed above, for anyone sending a valid token.
+Not built yet:
 
-Not connected yet:
-
-- **There's no way to add a vehicle in the app.** Until there is, new users see "No vehicles added yet" and the AI asks for their car's details instead of using records.
-- **Most of `/maintenance` is sample data:** the overview card always shows a 2022 Dodge Charger, and the history table, stats and costs are hardcoded. The maintenance, reminder and vehicle routes aren't called by these parts yet.
-- **No log out button.** `logout()` in [`auth.js`](client/src/auth.js) is ready to call from one.
+- **Reminders have no page.** The reminder routes work and the AI reads open reminders, but reminders can only be added through the API.
+- **Some finished routes aren't used by a page yet:** deleting a vehicle or your account, getting a single record or post, post topics, and starting, renaming or sending into a conversation by id (the chat uses `/api/chat`).
 - **Unknown URLs show a blank page.**
-- **The pages for vehicles, reminders and the community feed don't exist yet.**
-- **`Login.css`, `register.css` and `App.css` aren't imported anywhere** and can be deleted.
+- **No dark mode.** It was left out of this version so every redesigned page could be checked first.
 
-Known gaps in the backend:
+Known gaps:
 
-- No rate limiting on login or on the chatbot, which calls a paid API. One question can take up to 5 Gemini calls when the AI runs lookups.
-- Tokens expire after 1 hour with no way to refresh them, so users are logged out mid-session.
-- No image upload: posts and avatars take an `image_url`.
-- No password reset.
-- No automated tests.
+- **Pro is a demo:** payment is simulated, and the Pricing page's demo controls let anyone reset their own free prompt count.
+- **Free AI limits and Pro status are kept in a file** (`server/data/subscriptions.json`), not the database, so they reset if the server's files are wiped, as on many hosts when redeploying.
+- **No rate limiting on login.** The AI has per-user prompt limits, but one question can still take up to 5 Gemini calls when the AI runs lookups.
+- **Tokens expire after 1 hour** with no way to refresh them, so users are logged out mid-session.
+- **No password reset.**
