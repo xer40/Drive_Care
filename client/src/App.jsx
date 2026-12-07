@@ -7,6 +7,7 @@ import Community from './Pages/community.jsx'
 import Pricing from './Pages/Pricing.jsx'
 import Layout from './Components/Layout.jsx'
 import RequireAuth from './RequireAuth.jsx'
+import RedirectIfLoggedIn from './RedirectIfLoggedIn.jsx'
 import Profile from './profile.jsx'
 import SubscriptionProvider from './SubscriptionProvider.jsx'
 
@@ -14,9 +15,9 @@ function App() {
   return (
     <SubscriptionProvider>
       <Routes>
-        <Route path="/" element={<Login />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/" element={<RedirectIfLoggedIn><Login /></RedirectIfLoggedIn>} />
+        <Route path="/login" element={<RedirectIfLoggedIn><Login /></RedirectIfLoggedIn>} />
+        <Route path="/register" element={<RedirectIfLoggedIn><Register /></RedirectIfLoggedIn>} />
 
         <Route
           path="/home"
@@ -32,18 +33,22 @@ function App() {
         <Route
           path="/maintenance"
           element={
-            <Layout>
-              <Maintenance />
-            </Layout>
+            <RequireAuth>
+              <Layout>
+                <Maintenance />
+              </Layout>
+            </RequireAuth>
           }
         />
 
         <Route
           path="/community"
           element={
-            <Layout>
-              <Community />
-            </Layout>
+            <RequireAuth>
+              <Layout>
+                <Community />
+              </Layout>
+            </RequireAuth>
           }
         />
 
