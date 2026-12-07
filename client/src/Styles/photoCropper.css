@@ -1,0 +1,129 @@
+/* Crop window for community post photos (see Components/PhotoCropper.jsx) */
+
+.photo-cropper-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background-color: rgba(15, 23, 42, 0.6);
+}
+
+.photo-cropper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  width: 100%;
+  max-width: 720px;
+
+  padding: 24px;
+
+  background-color: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+}
+
+.photo-cropper-header h3 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  color: #0f172a;
+}
+
+.photo-cropper-header p {
+  margin: 0;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.photo-cropper-frame {
+  position: relative;
+  overflow: hidden;
+
+  width: 100%;
+  aspect-ratio: 16 / 9;
+
+  border-radius: 12px;
+  background-color: #0f172a;
+
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.photo-cropper-frame:active {
+  cursor: grabbing;
+}
+
+.photo-cropper-frame:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.photo-cropper-frame img {
+  position: absolute;
+  top: 0;
+  left: 0;
+
+  max-width: none;
+
+  pointer-events: none;
+}
+
+.photo-cropper-zoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.photo-cropper-zoom input {
+  flex: 1;
+}
+
+.photo-cropper-error {
+  margin: 0;
+  font-size: 14px;
+  color: #dc2626;
+}
+
+.photo-cropper-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.photo-cropper-actions button {
+  padding: 10px 18px;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.photo-cropper-cancel {
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #334155;
+}
+
+.photo-cropper-done {
+  border: 1px solid #2563eb;
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.photo-cropper-actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

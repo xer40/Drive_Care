@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useLocation, useSearchParams } from "react-router-dom"
 import { authFetch, getTokenPayload } from "../auth.js"
-import { checkPhotoFile, limitedPhoto, uploadPostPhoto } from "../cloudinary.js"
+import { checkPhotoFile, limitedPhoto, sizedPhoto, uploadPostPhoto } from "../cloudinary.js"
+import PhotoCropper from "../Components/PhotoCropper.jsx"
 import { VehiclePhoto } from "../VehiclePhoto.jsx"
 import "../Styles/community.css"
 
 // Topics a post can have. Used for the post form and the Explore filter, so every post's topic
 // is one people can filter by. The API matches topics ignoring capitals
 const DEFAULT_TOPIC = "General"
+
+// Feed photos are shown 16:9, up to ~900px wide; high-resolution screens get twice the pixels (uploads are
+// at most 1600px wide). New photos are cropped to 16:9 before upload; older ones are cropped by Cloudinary
+const FEED_PHOTO_WIDTH = Math.min(Math.round(900 * (window.devicePixelRatio || 1)), 1600)
+const FEED_PHOTO_HEIGHT = Math.round((FEED_PHOTO_WIDTH * 9) / 16)
 const TOPICS = [
   DEFAULT_TOPIC,
   "Maintenance",
@@ -342,6 +348,8 @@ function Community() {
   // Optional photo for the new post: the chosen file and a preview of it
   const [photoFile, setPhotoFile] = useState(null)
   const [photoPreview, setPhotoPreview] = useState("")
+  // A photo waiting to be cropped to 16:9: { file, postId } (postId is null for a new post)
+  const [cropping, setCropping] = useState(null)
   const [posting, setPosting] = useState(false)
   const postBody = postText.trim()
   const hasPostContent = Boolean(postBody || photoFile)
@@ -521,11 +529,26 @@ function Community() {
       return
     }
 
-    if (photoPreview) URL.revokeObjectURL(photoPreview)
-    postTextRef.current.setCustomValidity("")
-    setPhotoFile(file)
-    setPhotoPreview(URL.createObjectURL(file))
     setCreatePostError("")
+    setCropping({ file, postId: null })
+  }
+
+  // The cropper hands back a 16:9 copy of the photo, for the new post or the post being edited
+  const finishCrop = (cropped) => {
+    if (cropping.postId === null) {
+      if (photoPreview) URL.revokeObjectURL(photoPreview)
+      postTextRef.current.setCustomValidity("")
+      setPhotoFile(cropped)
+      setPhotoPreview(URL.createObjectURL(cropped))
+    } else {
+      setPostEdit((edit) => edit && {
+        ...edit,
+        photoFile: cropped,
+        photoPreview: URL.createObjectURL(cropped),
+        removePhoto: false,
+      })
+    }
+    setCropping(null)
   }
 
   const removePhoto = () => {
@@ -658,12 +681,7 @@ function Community() {
     }
 
     setPostActionError(null)
-    setPostEdit({
-      ...postEdit,
-      photoFile: file,
-      photoPreview: URL.createObjectURL(file),
-      removePhoto: false,
-    })
+    setCropping({ file, postId })
   }
 
   const removeEditPhoto = () => {
@@ -700,7 +718,7 @@ function Community() {
   }
 
   const postEditImage = (post) =>
-    postEdit.photoPreview || (!postEdit.removePhoto && limitedPhoto(post.image_url, 900))
+    postEdit.photoPreview || (!postEdit.removePhoto && sizedPhoto(post.image_url, FEED_PHOTO_WIDTH, FEED_PHOTO_HEIGHT))
 
   const savePostEdit = (event, post) => {
     event.preventDefault()
@@ -1139,7 +1157,7 @@ function Community() {
                   {postEdit?.id !== post.id && post.image_url && (
 
                     <img
-                      src={limitedPhoto(post.image_url, 900)}
+                      src={sizedPhoto(post.image_url, FEED_PHOTO_WIDTH, FEED_PHOTO_HEIGHT)}
                       alt="Community post"
                       className="community-post-image"
                       loading="lazy"
@@ -1328,6 +1346,15 @@ function Community() {
 
       </div>
 
+
+      {cropping && (
+        <PhotoCropper
+          key={`${cropping.postId}-${cropping.file.name}-${cropping.file.lastModified}`}
+          file={cropping.file}
+          onCancel={() => setCropping(null)}
+          onDone={finishCrop}
+        />
+      )}
     </div>
 
   )
