@@ -34,3 +34,6 @@ pnpm-debug.log*
 # System files
 .DS_Store
 Thumbs.db
+
+# Local subscription demo store
+server/data/subscriptions.json

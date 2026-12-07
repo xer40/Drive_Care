@@ -25,7 +25,7 @@
   border-radius: 16px;
 
   background: linear-gradient(rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0.55)),
-    url("../assets/CommunityPicture.jpg") center 58% / cover no-repeat #0f172a;
+    url("../assets/communitypicture2.webp") center 58% / cover no-repeat #0f172a;
 
   color: white;
   text-align: center;
@@ -195,6 +195,14 @@
   font-size: 12px;
 }
 
+.community-trending-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
 .community-trending-link {
   padding: 4px 0;
   border: 0;
@@ -302,7 +310,7 @@
 
   outline: none;
 
-  resize: vertical;
+  resize: none;
 
   font-family: inherit;
   font-size: 14px;
@@ -1164,6 +1172,21 @@
 .community-post-card--highlight {
   border-color: #3b82f6;
   animation: dcPostHighlight 2.6s ease-out;
+}
+
+/* Leave room to center a linked post even at the end of the feed. */
+.community-feed:has(.community-post-card--flash) {
+  padding-bottom: 80vh;
+}
+
+.community-post-card--flash {
+  animation: dcPostHighlight 2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .community-post-card--flash {
+    animation: none;
+  }
 }
 
 @keyframes dcPostHighlight {

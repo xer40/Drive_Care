@@ -476,3 +476,51 @@
     max-width: calc(100vw - 24px);
   }
 }
+
+
+/* =========================================
+   SUBSCRIPTION STATUS PILL
+   ========================================= */
+
+.dc-plan-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #dbeafe;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.dc-plan-pill:hover {
+  background-color: #dbeafe;
+}
+
+.dc-plan-pill.pro {
+  border-color: #bbf7d0;
+  background-color: #f0fdf4;
+  color: #15803d;
+}
+
+.dc-plan-pill.pro:hover {
+  background-color: #dcfce7;
+}
+
+.dc-plan-pill.limit {
+  border-color: #2563eb;
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.dc-plan-pill.limit:hover {
+  background-color: #1d4ed8;
+}
+
+@media (max-width: 700px) {
+  .dc-plan-pill {
+    display: none;
+  }
+}

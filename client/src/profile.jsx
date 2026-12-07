@@ -1,16 +1,20 @@
-import React from 'react'
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './profile.css';
 import { getTokenPayload, authFetch } from "./auth.js";
+import { useSubscription } from "./subscriptionContext.js";
 
 
 
 export default function Profile() {
+  const navigate = useNavigate()
+  const { subscription } = useSubscription()
 
   const[accOpen, setAccOpen] = useState(false)
   const[privOpen, setPrivOpen] = useState(false)
   
-  const userPayload = getTokenPayload()
+  const userPayload = getTokenPayload();
+
   
   const username = userPayload?.username || "User"
   const [email, setEmail] = useState( userPayload?.email || "No email set");
@@ -185,13 +189,33 @@ return (
 
    </div>
 
+  <div className= "email-label">
+    <p> Email </p>
+   </div>
+
+
     <div className= "location-label">
     <p> Location </p>
    </div>
 
+      <div className = "email">
+      <p>{email}</p>
+    </div>
+
+
     </div>
 
     <div className = "bottom-part">
+     <svg className="email-icon"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor" >
+    <rect width="20" height="16" x="2" y="4" rx="2" />
+    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+
+    
+  </svg>
+
     <svg className="location-icon"
           fill="none"
           viewBox= "0 0 24 24"
@@ -459,6 +483,34 @@ return (
         </div>
 
     
-  )} </div>
+  )}
+
+      <div className="membership-card">
+        <div className="membership-card-info">
+          <span className="membership-eyebrow">DRIVECARE AI MEMBERSHIP</span>
+          <h3>
+            {subscription.is_pro
+              ? '👑 DriveCare Pro — $3.99 USD/month'
+              : subscription.weekly_limit_reached
+                ? '🔒 Free Tier — Weekly limit reached (10/10 used)'
+                : subscription.daily_limit_reached
+                  ? `⏳ Free Tier — Daily limit reached (${subscription.weekly_remaining ?? 0}/10 left this week)`
+                  : `✨ Free Tier — ${subscription.daily_remaining ?? 3}/${subscription.daily_limit ?? 3} today · ${subscription.weekly_remaining ?? 10}/${subscription.weekly_limit ?? 10} this week`}
+          </h3>
+          <p>
+            {subscription.is_pro
+              ? 'Unlimited AI diagnostics unlocked across all your vehicles.'
+              : 'Includes 3 free AI prompts per day (up to 10/week), or $3.99/month for unlimited AI access.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="membership-btn"
+          onClick={() => navigate('/pricing')}
+        >
+          {subscription.is_pro ? 'Manage Plan' : 'Upgrade to Pro'}
+        </button>
+      </div>
+    </div>
 );
 }

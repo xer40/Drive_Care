@@ -37,11 +37,12 @@
  */
 const pool = require('./db');
 
-// Throw this from any route to send a specific status + message to the client
+// Throw this from any route to send a specific status + message (and optional extra JSON fields)
 class HttpError extends Error {
-  constructor(status, message) {
+  constructor(status, message, extra = null) {
     super(message);
     this.status = status;
+    this.extra = extra;
   }
 }
 
@@ -142,7 +143,11 @@ const CONSTRAINT_MESSAGES = {
 // Express 5 sends errors thrown in async routes here, so routes don't each need a try/catch
 const errorHandler = (err, req, res, next) => {
   if (err instanceof HttpError) {
-    return res.status(err.status).json({ success: false, message: err.message });
+    return res.status(err.status).json({
+      success: false,
+      message: err.message,
+      ...(err.extra || {}),
+    });
   }
 
   if (err.type === 'entity.parse.failed') {

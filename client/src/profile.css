@@ -33,7 +33,7 @@ body {
 .profile-section {
 
     justify-content: center;
-    margin-top: 100px;
+    margin-top: 270px;
     background-color: #fefdfd;
     border-radius: 15px;
     width: 860px;
@@ -43,6 +43,15 @@ body {
     position: absolute;
     
    
+}
+
+.display-name {
+    
+    position: absolute;
+    font-size: 20px;
+    top: 50px;
+    left: 200px;
+
 }
 
 
@@ -120,7 +129,7 @@ body {
     font-size: 56px;
     font-weight: 700;
 
-    margin-top: 35px;
+    margin-top: 30px;
     margin-left: 30px;
 
 }
@@ -134,6 +143,25 @@ body {
     font-family: inter;
 }
 
+.email {
+
+    position: absolute;
+    font-size: 16.5px;
+    padding-left: 252px;
+    bottom: 30px;
+
+}
+
+.email-icon {
+  position: absolute;
+  top: 150px;
+  left: 220px;
+  width: 23px;
+  height: 23px;
+  stroke-width: 2px;
+}
+
+
 .location-label {
 
     position: absolute;
@@ -144,6 +172,10 @@ body {
 
 }
 
+.membership-card {
+    position: absolute;
+    
+}
 
 
 
@@ -155,7 +187,7 @@ body {
 
     
     display: flex;
-    margin-top: 330px;
+    margin-top: 500px;
     background-color: #fefdfd;
     border-radius: 12px;
     width: 860px;
@@ -225,7 +257,7 @@ body {
     border-radius: 15px;
     left: 207px;
     position: relative;
-    top: 417px;
+    top: 590px;
     
     
 }
@@ -306,6 +338,7 @@ body {
     position: absolute;
     margin-top: 53px;
     margin-left: 24px;
+    font-size: 15px;
 }
 
 .change-name-btn {
@@ -345,7 +378,7 @@ body {
     border: 3px solid #f1f3f7;
     margin-left: 207px;
     position: absolute;
-    margin-top: 420px;
+    margin-top: 600px;
 }
 
  .shield-icon {
@@ -389,7 +422,7 @@ body {
     border-radius: 15px;
     left: 207px;
     position: relative;
-    top: 507px;
+    top: 697px;
     
     
 }
@@ -422,4 +455,59 @@ body {
     padding-left: 25px;
     font-size: 14px;
     color: #1f2937;
+}
+
+.membership-card {
+  width: 860px;
+  margin: 24px auto 0;
+  padding: 20px 24px;
+  border-radius: 14px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  position: absolute;
+  bottom: 470px;
+  left: 307px;
+}
+
+.membership-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #2563eb;
+  margin-bottom: 4px;
+}
+
+.membership-card-info h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #0f172a;
+}
+
+.membership-card-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.membership-btn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.membership-btn:hover {
+  background-color: #1d4ed8;
 }

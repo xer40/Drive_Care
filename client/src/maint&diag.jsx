@@ -39,9 +39,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./maint&diag.css";
 import { authFetch } from "./auth.js";
+import { formatResetTime, useSubscription } from "./subscriptionContext.js";
 import DiagnosticsChat from "./DiagnosticsChat.jsx";
 import { VehiclePhoto, ChangePhotoButton } from "./VehiclePhoto.jsx";
-
 
 // The API stores a record as { service_type, service_date, service_location, category, category_icon, ... }.
 // The page's tables and form use shorter names, so records are converted on the way in and out
@@ -93,11 +93,58 @@ const CATEGORY_STYLE = {
   Electrical: { color: "#eab308", dot: "electrical" },
   Other: { color: "#94a3b8", dot: "other" },
 };
+// Reusable maintenance service information for the Learn More modal
+const SERVICE_INFO = {
+  oil: {
+    title: "🛢️ Oil Change",
+    description:
+      "An oil change replaces old engine oil with fresh oil to keep your engine properly lubricated.",
+    importance:
+      "Regular oil changes help reduce engine wear, prevent overheating, and maintain performance.",
+    warnings: [
+      "Oil change reminder appears.",
+      "Low engine oil level.",
+      "Unusual engine noises.",
+    ],
+    interval:
+      "Follow your vehicle manufacturer's maintenance schedule. Intervals vary depending on the vehicle, oil type, and driving conditions.",
+  },
 
+  tires: {
+    title: "🛞 Tire Rotation",
+    description:
+      "Tire rotation involves moving your tires to different positions on your vehicle to promote more even wear.",
+    importance:
+      "Regular tire rotations help extend tire life, maintain balanced handling, and reduce uneven wear.",
+    warnings: [
+      "Uneven tire tread wear.",
+      "Noticeable vibration while driving.",
+      "One set of tires wearing faster than the others.",
+    ],
+    interval:
+      "Many vehicles recommend rotating tires approximately every 5,000–8,000 miles. Always follow your vehicle manufacturer's recommendations.",
+  },
+
+  brakes: {
+    title: "🔧 Brake Inspection",
+    description:
+      "A brake inspection involves checking your vehicle's braking system, including brake pads, rotors, calipers, and brake fluid.",
+    importance:
+      "Regular brake inspections help identify worn or damaged components and maintain safe braking performance.",
+    warnings: [
+      "Squeaking, squealing, or grinding when braking.",
+      "Vibration when pressing the brake pedal.",
+      "Reduced braking performance.",
+      "Brake warning light appears on the dashboard.",
+    ],
+    interval:
+      "Brake inspection intervals vary by vehicle and driving conditions. Many vehicles benefit from brake inspections during regular tire rotations or scheduled maintenance. Always follow your manufacturer's recommendations.",
+  },
+};
 // Builds the donut's conic-gradient from the summary's cost_by_category. Grey ring when there's nothing to show
 const donutBackground = (costByCategory = []) => {
   const used = costByCategory.filter((c) => c.total > 0);
-  const total = used.reduce((sum, c) => sum + c.total, 0);
+  const total = used.reduce((sum, c) => sum + Number(c.total), 0);
   if (total === 0) return "#e2e8f0";
 
   let start = 0;
@@ -117,6 +164,7 @@ function Maintenance() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const location = useLocation();
   const navigate = useNavigate();
+  const { subscription, openUpgradeModal } = useSubscription();
 
   // The logged-in user's vehicles from the database, and which one is selected
   const [vehicles, setVehicles] = useState([]);
@@ -124,7 +172,6 @@ function Maintenance() {
   const [vehiclesLoaded, setVehiclesLoaded] = useState(false);
   const [highlightedRecordId, setHighlightedRecordId] = useState(null);
   const handledNonceRef = useRef(null);
-
 
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === selectedVehicleId);
   const vehicleName = selectedVehicle
@@ -157,15 +204,34 @@ function Maintenance() {
     authFetch("/api/vehicles")
       .then((data) => {
         setVehicles(data.vehicles);
-        const asked = data.vehicles.find((vehicle) => vehicle.id === vehicleId);
-        if (asked) setSelectedVehicleId(asked.id);
-        else if (data.vehicles.length > 0) setSelectedVehicleId(data.vehicles[0].id);
+
+        const savedVehicleId = Number(
+          sessionStorage.getItem("selectedVehicleId")
+        );
+
+        const preferredVehicle =
+          data.vehicles.find((vehicle) => vehicle.id === vehicleId) ||
+          data.vehicles.find((vehicle) => vehicle.id === savedVehicleId);
+
+        setSelectedVehicleId(
+          preferredVehicle?.id ?? data.vehicles[0]?.id ?? null
+        );
       })
       .catch((err) => console.error("Could not load vehicles:", err.message))
       .finally(() => {
         setVehiclesLoaded(true);
       });
   }, []);
+
+  // Remember the selected vehicle after refreshing
+  useEffect(() => {
+    if (selectedVehicleId !== null) {
+      sessionStorage.setItem(
+        "selectedVehicleId",
+        String(selectedVehicleId)
+      );
+    }
+  }, [selectedVehicleId]);
 
   useEffect(() => {
     if (!vehiclesLoaded || !location.state) return;
@@ -197,18 +263,18 @@ function Maintenance() {
   const [records, setRecords] = useState([]);
 
   const filteredRecords = records.filter((record) =>
-  selectedCategory === "all" ||
-  (record.category || "Other") === selectedCategory
-);
+    selectedCategory === "all" ||
+    (record.category || "Other") === selectedCategory
+  );
 
   useEffect(() => {
     if (!highlightedRecordId || activeTab !== "records") return;
     const row = document.querySelector(`[data-record-id="${highlightedRecordId}"]`);
     row?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [highlightedRecordId, activeTab, records]);
-  // Stat cards use this year's numbers; the costs chart uses whichever period is picked
+  // Yearly maintenance statistics and all-time expense breakdown
   const [yearSummary, setYearSummary] = useState(null);
-  const [costPeriod, setCostPeriod] = useState("all");
+  const costPeriod = "all";
   const [costSummary, setCostSummary] = useState(null);
   const [savingRecord, setSavingRecord] = useState(false);
   // Bumped after a save or delete so everything below reloads
@@ -216,29 +282,63 @@ function Maintenance() {
   // Which car (and version) the records on screen belong to; anything else means they're still loading
   const [recordsLoadedFor, setRecordsLoadedFor] = useState(null);
   const recordsLoading = Boolean(selectedVehicleId) && recordsLoadedFor !== `${selectedVehicleId}-${dataVersion}`;
-// Load the selected car's maintenance records and yearly summary
+  // Load the selected car's maintenance records and yearly summary
   useEffect(() => {
     if (!selectedVehicleId) return;
+
+    // Prevent outdated API responses from updating the selected vehicle's data
+    let cancelled = false;
+
+    setRecords([]);
+    setYearSummary(null);
 
     authFetch(`/api/vehicles/${selectedVehicleId}/maintenance`)
-      .then((data) => setRecords(data.records.map(toPageRecord)))
-      .catch((err) => console.error("Could not load maintenance records:", err.message))
-      .finally(() => setRecordsLoadedFor(`${selectedVehicleId}-${dataVersion}`));
+      .then((data) => {
+        if (!cancelled) {
+          setRecords(data.records.map(toPageRecord));
+        }
+      })
+      .catch((err) => {
+        console.error("Could not load maintenance records:", err.message);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setRecordsLoadedFor(`${selectedVehicleId}-${dataVersion}`);
+        }
+      });
 
     authFetch(`/api/vehicles/${selectedVehicleId}/maintenance/summary?period=year`)
-      .then((data) => setYearSummary(data))
-      .catch((err) => console.error("Could not load maintenance summary:", err.message));
+      .then((data) => {
+        if (!cancelled) setYearSummary(data);
+      })
+      .catch((err) => {
+        console.error("Could not load maintenance summary:", err.message);
+      });
 
-    
+    return () => {
+      cancelled = true;
+    };
   }, [selectedVehicleId, dataVersion]);
 
-  // The costs chart, for the period picked in its dropdown
+  // Load the selected vehicle's all-time maintenance expenses
   useEffect(() => {
     if (!selectedVehicleId) return;
 
+    let cancelled = false;
+
+    setCostSummary(null);
+
     authFetch(`/api/vehicles/${selectedVehicleId}/maintenance/summary?period=${costPeriod}`)
-      .then((data) => setCostSummary(data))
-      .catch((err) => console.error("Could not load maintenance costs:", err.message));
+      .then((data) => {
+        if (!cancelled) setCostSummary(data);
+      })
+      .catch((err) => {
+        console.error("Could not load maintenance costs:", err.message);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedVehicleId, costPeriod, dataVersion]);
 
   // After a save or delete: reload the records and numbers, and the car itself, because logging a higher
@@ -247,19 +347,19 @@ function Maintenance() {
     setDataVersion((version) => version + 1);
     authFetch(`/api/vehicles/${selectedVehicleId}`)
       .then((data) => setVehicles((prev) => prev.map((v) => (v.id === data.vehicle.id ? data.vehicle : v))))
-      .catch(() => {});
+      .catch(() => { });
   };
 
   const emptyRecord = {
-  service: "",
-  date: "",
-  mileage: "",
-  cost: "",
-  location: "",
-};
+    service: "",
+    date: "",
+    mileage: "",
+    cost: "",
+    location: "",
+  };
 
-const [newRecord, setNewRecord] = useState(emptyRecord);
-const [editingRecordId, setEditingRecordId] = useState(null);
+  const [newRecord, setNewRecord] = useState(emptyRecord);
+  const [editingRecordId, setEditingRecordId] = useState(null);
 
   const handleChange = (e) => {
     setNewRecord({
@@ -269,93 +369,93 @@ const [editingRecordId, setEditingRecordId] = useState(null);
   };
 
   const addRecord = (e) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  const recordData = {
-    ...newRecord,
-    service: newRecord.service.trim(),
-    location: newRecord.location.trim(),
-    mileage: Number(newRecord.mileage),
-    cost: Number(newRecord.cost),
+    const recordData = {
+      ...newRecord,
+      service: newRecord.service.trim(),
+      location: newRecord.location.trim(),
+      mileage: Number(newRecord.mileage),
+      cost: Number(newRecord.cost),
+    };
+
+    if (
+      !recordData.service ||
+      !recordData.date ||
+      !recordData.location ||
+      newRecord.mileage === "" ||
+      newRecord.cost === "" ||
+      !Number.isFinite(recordData.mileage) ||
+      !Number.isFinite(recordData.cost) ||
+      recordData.mileage < 0 ||
+      recordData.cost < 0
+    ) {
+      alert("Please complete all fields with valid information.");
+      return;
+    }
+
+    if (!selectedVehicleId) {
+      alert("Add a vehicle first, then you can log its maintenance.");
+      return;
+    }
+
+    saveRecord(recordData);
   };
 
-  if (
-    !recordData.service ||
-    !recordData.date ||
-    !recordData.location ||
-    newRecord.mileage === "" ||
-    newRecord.cost === "" ||
-    !Number.isFinite(recordData.mileage) ||
-    !Number.isFinite(recordData.cost) ||
-    recordData.mileage < 0 ||
-    recordData.cost < 0
-  ) {
-    alert("Please complete all fields with valid information.");
-    return;
-  }
+  // Saves a new record (POST) or changes to an existing one (PATCH), then goes back to the records list
+  const saveRecord = async (recordData) => {
+    setSavingRecord(true);
+    try {
+      if (editingRecordId !== null) {
+        await authFetch(`/api/maintenance/${editingRecordId}`, { method: "PATCH", body: toApiRecord(recordData) });
+      } else {
+        await authFetch(`/api/vehicles/${selectedVehicleId}/maintenance`, { method: "POST", body: toApiRecord(recordData) });
+      }
+      refreshAfterChange();
 
-  if (!selectedVehicleId) {
-    alert("Add a vehicle first, then you can log its maintenance.");
-    return;
-  }
-
-  saveRecord(recordData);
-};
-
-// Saves a new record (POST) or changes to an existing one (PATCH), then goes back to the records list
-const saveRecord = async (recordData) => {
-  setSavingRecord(true);
-  try {
-    if (editingRecordId !== null) {
-      await authFetch(`/api/maintenance/${editingRecordId}`, { method: "PATCH", body: toApiRecord(recordData) });
-    } else {
-      await authFetch(`/api/vehicles/${selectedVehicleId}/maintenance`, { method: "POST", body: toApiRecord(recordData) });
+      setNewRecord({ ...emptyRecord });
+      setEditingRecordId(null);
+      setActiveTab("records");
+    } catch (err) {
+      alert(`Could not save the record: ${err.message === "Failed to fetch" ? "can't reach the server" : err.message}`);
+    } finally {
+      setSavingRecord(false);
     }
-    refreshAfterChange();
+  };
 
+  const editRecord = (record) => {
+    setNewRecord({
+      service: record.service,
+      date: record.date,
+      mileage: String(record.mileage),
+      cost: String(record.cost),
+      location: record.location || "",
+    });
+
+    setEditingRecordId(record.id);
+    setActiveTab("add");
+  };
+
+  const deleteRecord = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this maintenance record?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await authFetch(`/api/maintenance/${id}`, { method: "DELETE" });
+      refreshAfterChange();
+    } catch (err) {
+      alert(`Could not delete the record: ${err.message}`);
+    }
+  };
+
+  const cancelRecord = () => {
     setNewRecord({ ...emptyRecord });
     setEditingRecordId(null);
     setActiveTab("records");
-  } catch (err) {
-    alert(`Could not save the record: ${err.message === "Failed to fetch" ? "can't reach the server" : err.message}`);
-  } finally {
-    setSavingRecord(false);
-  }
-};
-
-const editRecord = (record) => {
-  setNewRecord({
-    service: record.service,
-    date: record.date,
-    mileage: String(record.mileage),
-    cost: String(record.cost),
-    location: record.location || "",
-  });
-
-  setEditingRecordId(record.id);
-  setActiveTab("add");
-};
-
-const deleteRecord = async (id) => {
-  const confirmed = window.confirm(
-    "Are you sure you want to delete this maintenance record?"
-  );
-
-  if (!confirmed) return;
-
-  try {
-    await authFetch(`/api/maintenance/${id}`, { method: "DELETE" });
-    refreshAfterChange();
-  } catch (err) {
-    alert(`Could not delete the record: ${err.message}`);
-  }
-};
-
-const cancelRecord = () => {
-  setNewRecord({ ...emptyRecord });
-  setEditingRecordId(null);
-  setActiveTab("records");
-};
+  };
 
 // ---------- Scanning a mechanic's report ----------
 // The AI reads the file and returns a draft; nothing is saved until the user reviews it and clicks Save.
@@ -470,8 +570,15 @@ const saveScannedRecords = async (e) => {
         <div className="maintenance-vehicle-selector">
           <select
             value={selectedVehicleId ?? ""}
-            onChange={(e) => setSelectedVehicleId(Number(e.target.value))}
-            disabled={vehicles.length === 0}
+            onChange={(e) => {
+              setSelectedVehicleId(Number(e.target.value));
+              setNewRecord({ ...emptyRecord });
+              setEditingRecordId(null);
+              setHighlightedRecordId(null);
+              setQuickMessage("");
+              setChatQuestion("");
+            }}
+            disabled={vehicles.length === 0 || savingRecord}
           >
             {vehicles.length === 0 && <option value="">No vehicles added yet</option>}
             {vehicles.map((vehicle) => (
@@ -521,7 +628,6 @@ const saveScannedRecords = async (e) => {
         >
           Diagnose Issue
         </button>
-        
 
       </div>
 
@@ -543,1101 +649,940 @@ const saveScannedRecords = async (e) => {
       )}
 
       {activeTab === "overview" && (
-      <>
-      {/* ===================================
+        <>
+          {/* ===================================
           MAINTENANCE DASHBOARD
-          Both cards go inside this container
       =================================== */}
 
-      <div className="maintenance-dashboard">
+          <div className="maintenance-dashboard">
 
-        {/* ===================================
+            {/* ===================================
             CARD 1: VEHICLE OVERVIEW
         =================================== */}
 
-        <div className="vehicle-overview-card">
+            <div className="vehicle-overview-card">
 
-          {/* Vehicle Image */}
-          <div className="vehicle-image">
-            {/* The selected car's photo; the stock picture is only shown when no car has been added */}
-            <VehiclePhoto
-              vehicle={selectedVehicle}
-              width={800}
-              height={360}
-              fallback={selectedVehicle ? undefined : "https://images.unsplash.com/photo-1493238792000-8113da705763"}
-            />
-            {selectedVehicle && (
-              <ChangePhotoButton
-                vehicle={selectedVehicle}
-                onUpdated={(updated) =>
-                  setVehicles((prev) => prev.map((v) => (v.id === updated.id ? updated : v)))
-                }
-              />
-            )}
-          </div>
+              {/* Vehicle Image */}
+              <div className="vehicle-image">
+                {/* The selected car's photo; the stock picture is only shown when no car has been added */}
+                <VehiclePhoto
+                  vehicle={selectedVehicle}
+                  width={800}
+                  height={360}
+                  fallback={selectedVehicle ? undefined : "https://images.unsplash.com/photo-1493238792000-8113da705763"}
+                />
+                {selectedVehicle && (
+                  <ChangePhotoButton
+                    vehicle={selectedVehicle}
+                    onUpdated={(updated) =>
+                      setVehicles((prev) => prev.map((v) => (v.id === updated.id ? updated : v)))
+                    }
+                  />
+                )}
+              </div>
 
-          {/* Vehicle Information */}
-          <div className="vehicle-overview-info">
+              {/* Vehicle Information */}
+              <div className="vehicle-overview-info">
 
-            <div className="vehicle-overview-heading">
-              <h2>{vehicleName || "No Vehicle Selected"}</h2>
+                <div className="vehicle-overview-heading">
+                  <h2>{vehicleName || "No Vehicle Selected"}</h2>
                   {selectedVehicle && (
                     <span className="vehicle-status">Active</span>
                   )}
-            </div>
+                </div>
 
-            <p className="vehicle-trim">
-              {selectedVehicle?.trim || "Vehicle Overview"}
-            </p>
+                <p className="vehicle-trim">
+                  {selectedVehicle?.trim || "Vehicle Overview"}
+                </p>
 
-            <div className="vehicle-overview-details">
+                <div className="vehicle-overview-details">
 
-              <div>
-                <span>Current Mileage</span>
-                <strong>
-                  {selectedVehicle?.current_mileage != null
-                  ? `${Number(selectedVehicle.current_mileage).toLocaleString()} mi`
-                   : "Not set"}
-                </strong>
-              </div>
+                  <div>
+                    <span>Current Mileage</span>
+                    <strong>
+                      {selectedVehicle?.current_mileage != null
+                        ? `${Number(selectedVehicle.current_mileage).toLocaleString()} mi`
+                        : "Not set"}
+                    </strong>
+                  </div>
 
-              <div>
-                <span>Last Service</span>
-                <strong>
-                  {yearSummary?.last_service ? formatDate(yearSummary.last_service.service_date) : "None yet"}
-                </strong>
-              </div>
+                  <div>
+                    <span>Last Service</span>
+                    <strong>
+                      {yearSummary?.last_service ? formatDate(yearSummary.last_service.service_date) : "None yet"}
+                    </strong>
+                  </div>
 
-            </div>
-
-           
-
-          </div>
-
-        </div>
-                {/* ===================================
-            CARD 2: QUICK DIAGNOSTICS
-        =================================== */}
-
-        <div className="quick-diagnostics-card">
-
-          <div className="quick-diagnostics-header">
-            <h2>Quick Diagnostics</h2>
-            <span className="diagnostics-icon">🤖</span>
-          </div>
-
-          <p className="quick-diagnostics-description">
-            Experiencing an issue with your vehicle?
-            Describe the symptoms and let AI help.
-          </p>
-
-          <textarea
-            className="quick-diagnostics-input"
-            placeholder="e.g., My car makes a squeaking noise when braking..."
-            value={quickMessage}
-            onChange={(e) => setQuickMessage(e.target.value)}
-          />
-
-          <div className="diagnostics-suggestions">
-            <span>Common Issues</span>
-
-            <div className="diagnostics-chips">
-              <button type="button" onClick={() => setQuickMessage("My engine is making an unusual noise")}>Engine Noise</button>
-              <button type="button" onClick={() => setQuickMessage("A warning light came on on my dashboard")}>Warning Light</button>
-              <button type="button" onClick={() => setQuickMessage("Something feels wrong when I brake")}>Braking Issues</button>
-              <button type="button" onClick={() => setQuickMessage("My car is slow to start or the battery seems weak")}>Battery</button>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="diagnostics-analyze-button"
-            onClick={() => openDiagnostics(quickMessage)}
-          >
-            ✨ Diagnose with AI
-          </button>
-
-        </div>
-              
-      </div>
-      {/* END OF MAINTENANCE DASHBOARD */}
-        
-            {/* ===================================
-          MAINTENANCE STATISTICS
-      =================================== */}
-
-      <div className="maintenance-stats">
-
-        {/* CARD 1: TOTAL RECORDS */}
-        <div className="maintenance-stat-card">
-
-          <div className="stat-icon stat-icon-blue">
-            📄
-          </div>
-
-          <div className="stat-info">
-            <h3>{yearSummary?.total_records ?? 0}</h3>
-            <p>Total Records</p>
-          </div>
-
-          
-
-        </div>
-
-        {/* CARD 2: TOTAL SPENT */}
-        <div className="maintenance-stat-card">
-
-          <div className="stat-icon stat-icon-blue">
-            💲
-          </div>
-
-          <div className="stat-info">
-            <h3>{formatMoney(yearSummary?.total_spent)}</h3>
-            <p>Total Spent (This Year)</p>
-          </div>
-
-        </div>
-
-        {/* CARD 3: LAST SERVICES */}
-        <div className="maintenance-stat-card">
-
-          <div className="stat-icon stat-icon-blue">
-            📅
-          </div>
-
-          <div className="stat-info">
-            <h3>
-              {yearSummary?.last_service?.service_date
-                ? formatDate(yearSummary.last_service.service_date)
-                : "None yet"}
-            </h3>
-            <p>Last Service</p>
-          </div>
-
-        </div>
-
-        
-        {/* CARD 4: AVERAGE SERVICE COST */}
-          <div className="maintenance-stat-card">
-
-            <div className="stat-icon stat-icon-green">
-              💰
-            </div>
-
-            <div className="stat-info">
-              <h3>
-                {formatMoney(
-                  yearSummary?.records_in_period > 0
-                    ? Number(yearSummary.total_spent || 0) /
-                        Number(yearSummary.records_in_period)
-                    : 0
-                )}
-              </h3>
-
-              <p>Average Service Cost (This Year)</p>
-            </div>
-
-
-          </div>
-
-      </div>
-      
-      
-      {/* ===================================
-    MAINTENANCE HISTORY TABLE
-=================================== */}
-<div className="maintenance-bottom-grid">
-<section className="maintenance-history-section">
-
-  {/* Header */}
-  <div className="history-header">
-
-  <h2>Maintenance History</h2>
-
-  <button
-    type="button"
-    className="history-filter-button"
-    onClick={() => setShowFilter((prev) => !prev)}
-    aria-expanded={showFilter}
-  >
-    {showFilter ? "Close Filter" : "⚲ Filter"}
-  </button>
-
-</div>
-
-{showFilter && (
-  <div style={{ marginBottom: "16px" }}>
-    <select
-      aria-label="Filter by service category"
-      value={selectedCategory}
-      onChange={(e) => setSelectedCategory(e.target.value)}
-    >
-      <option value="all">All Services</option>
-      <option value="Tires">Tires</option>
-      <option value="Brakes">Brakes</option>
-      <option value="Oil & Fluids">Oil & Fluids</option>
-      <option value="Filters">Filters</option>
-      <option value="Engine">Engine</option>
-      <option value="Electrical">Electrical</option>
-      <option value="Other">Other</option>
-    </select>
-  </div>
-)}
-
-  {/* Table */}
-  <div className="history-table-wrapper">
-
-    <table className="history-table">
-
-      <thead>
-        <tr>
-          <th>Service</th>
-          <th>Date</th>
-          <th>Mileage</th>
-          <th>Cost</th>
-          <th>Location</th>
-          
-        </tr>
-      </thead>
-
-      <tbody>
-
-        {filteredRecords.map((record) => (
-
-          <tr key={record.id}>
-
-            {/* Service */}
-            <td>
-              <div className="history-service">
-
-                <span className="history-service-icon">
-                  {record.icon || "🔧"}
-                </span>
-
-                <div className="history-service-info">
-                  <strong>{record.service}</strong>
-                  <span>{record.category || "General Maintenance"}</span>
                 </div>
 
               </div>
-            </td>
 
-            {/* Date */}
-            <td>
-              {new Date(`${record.date}T00:00:00`).toLocaleDateString(
-                "en-US",
-                {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                }
+            </div>
+            {/* ===================================
+            CARD 2: QUICK DIAGNOSTICS
+        =================================== */}
+
+            <div className="quick-diagnostics-card">
+
+              <div className="quick-diagnostics-header">
+                <h2>Quick Diagnostics</h2>
+                <span className={`quick-quota-pill ${subscription.is_pro ? "pro" : subscription.limit_reached ? "limit" : "trial"}`}>
+                  {subscription.is_pro
+                    ? "👑 Pro"
+                    : subscription.weekly_limit_reached
+                      ? `🔒 0/${subscription.weekly_limit ?? 10} wk`
+                      : subscription.daily_limit_reached
+                        ? `⏳ 0/${subscription.daily_limit ?? 3} today`
+                        : `${subscription.daily_remaining ?? 3}/${subscription.daily_limit ?? 3} today · ${subscription.weekly_remaining ?? 10}/${subscription.weekly_limit ?? 10} wk`}
+                </span>
+              </div>
+
+              <p className="quick-diagnostics-description">
+                Experiencing an issue with your vehicle?
+                Describe the symptoms and let AI help.
+              </p>
+
+              {!subscription.is_pro && subscription.daily_limit_reached && !subscription.weekly_limit_reached && (
+                <p className="quick-diagnostics-limit-note">
+                  ⏳ Daily limit of {subscription.daily_limit ?? 3} prompts reached. Resets{" "}
+                  <strong>{formatResetTime(subscription.daily_resets_at)}</strong> ({subscription.weekly_remaining ?? 0}/{subscription.weekly_limit ?? 10} left this week).
+                </p>
               )}
-            </td>
 
-            {/* Mileage */}
-            <td>
-              {Number(record.mileage).toLocaleString()} mi
-            </td>
+              {!subscription.is_pro && subscription.weekly_limit_reached && (
+                <p className="quick-diagnostics-limit-note">
+                  🔒 Weekly limit of {subscription.weekly_limit ?? 10} prompts reached. Resets{" "}
+                  <strong>{formatResetTime(subscription.weekly_resets_at)}</strong>.
+                </p>
+              )}
 
-            {/* Cost */}
-            <td className="history-cost">
-              ${Number(record.cost).toFixed(2)}
-            </td>
+              <textarea
+                className="quick-diagnostics-input"
+                placeholder="e.g., My car makes a squeaking noise when braking..."
+                value={quickMessage}
+                onChange={(e) => setQuickMessage(e.target.value)}
+                disabled={!subscription.is_pro && subscription.limit_reached}
+              />
 
-            {/* Location */}
-            <td>{record.location || "Not specified"}</td>
+              <div className="diagnostics-suggestions">
+                <span>Common Issues</span>
 
-            {/* Actions */}
-          
+                <div className="diagnostics-chips">
+                  <button type="button" onClick={() => setQuickMessage("My engine is making an unusual noise")}>Engine Noise</button>
+                  <button type="button" onClick={() => setQuickMessage("A warning light came on on my dashboard")}>Warning Light</button>
+                  <button type="button" onClick={() => setQuickMessage("Something feels wrong when I brake")}>Braking Issues</button>
+                  <button type="button" onClick={() => setQuickMessage("My car is slow to start or the battery seems weak")}>Battery</button>
+                </div>
+              </div>
 
-          </tr>
+              {!subscription.is_pro && subscription.limit_reached ? (
+                <div className="quick-limit-actions">
+                  <button
+                    type="button"
+                    className="diagnostics-analyze-button"
+                    onClick={() => openDiagnostics()}
+                  >
+                    📜 View Chat History
+                  </button>
+                  <button
+                    type="button"
+                    className="diagnostics-analyze-button upgrade"
+                    onClick={() => openUpgradeModal(subscription.weekly_limit_reached ? "quick-diagnostics-weekly" : "quick-diagnostics-daily")}
+                  >
+                    👑 Upgrade to Pro — $3.99/mo
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="diagnostics-analyze-button"
+                  onClick={() => openDiagnostics(quickMessage)}
+                >
+                  ✨ Diagnose with AI
+                </button>
+              )}
 
-        ))}
+            </div>
 
+          </div>
+          {/* END OF MAINTENANCE DASHBOARD */}
 
-      </tbody>
+          {/* ===================================
+          MAINTENANCE STATISTICS
+      =================================== */}
 
-    </table>
+          <div className="maintenance-stats">
 
-  </div>
+            {/* CARD 1: TOTAL RECORDS */}
+            <div className="maintenance-stat-card">
 
-</section>
-    {/* ===================================
+              <div className="stat-icon stat-icon-blue">
+                📄
+              </div>
+
+              <div className="stat-info">
+                <h3>{yearSummary?.total_records ?? 0}</h3>
+                <p>Total Records</p>
+              </div>
+
+            </div>
+
+            {/* CARD 2: TOTAL SPENT */}
+            <div className="maintenance-stat-card">
+
+              <div className="stat-icon stat-icon-blue">
+                💲
+              </div>
+
+              <div className="stat-info">
+                <h3>{formatMoney(yearSummary?.total_spent)}</h3>
+                <p>Total Spent (This Year)</p>
+              </div>
+
+            </div>
+
+            {/* CARD 3: LAST SERVICES */}
+            <div className="maintenance-stat-card">
+
+              <div className="stat-icon stat-icon-blue">
+                📅
+              </div>
+
+              <div className="stat-info">
+                <h3>
+                  {yearSummary?.last_service?.service_date
+                    ? formatDate(yearSummary.last_service.service_date)
+                    : "None yet"}
+                </h3>
+                <p>Last Service</p>
+              </div>
+
+            </div>
+
+            {/* CARD 4: AVERAGE SERVICE COST */}
+            <div className="maintenance-stat-card">
+
+              <div className="stat-icon stat-icon-green">
+                💰
+              </div>
+
+              <div className="stat-info">
+                <h3>
+                  {formatMoney(
+                    yearSummary?.records_in_period > 0
+                      ? Number(yearSummary.total_spent || 0) /
+                      Number(yearSummary.records_in_period)
+                      : 0
+                  )}
+                </h3>
+
+                <p>Average Service Cost (This Year)</p>
+              </div>
+
+            </div>
+
+          </div>
+
+          {/* ===================================
+    MAINTENANCE HISTORY TABLE
+=================================== */}
+          <div className="maintenance-bottom-grid">
+            <section className="maintenance-history-section">
+
+              {/* Header */}
+              <div className="history-header">
+
+                <h2>Maintenance History</h2>
+
+                <button
+                  type="button"
+                  className="history-filter-button"
+                  onClick={() => setShowFilter((prev) => !prev)}
+                  aria-expanded={showFilter}
+                >
+                  {showFilter ? "Close Filter" : "⚲ Filter"}
+                </button>
+
+              </div>
+
+              {showFilter && (
+                <div style={{ marginBottom: "16px" }}>
+                  <select
+                    aria-label="Filter by service category"
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                  >
+                    <option value="all">All Services</option>
+                    <option value="Tires">Tires</option>
+                    <option value="Brakes">Brakes</option>
+                    <option value="Oil & Fluids">Oil & Fluids</option>
+                    <option value="Filters">Filters</option>
+                    <option value="Engine">Engine</option>
+                    <option value="Electrical">Electrical</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              )}
+
+              {/* Table */}
+              <div className="history-table-wrapper">
+
+                <table className="history-table">
+
+                  <thead>
+                    <tr>
+                      <th>Service</th>
+                      <th>Date</th>
+                      <th>Mileage</th>
+                      <th>Cost</th>
+                      <th>Location</th>
+
+                    </tr>
+                  </thead>
+
+                  <tbody>
+
+                    {filteredRecords.map((record) => (
+
+                      <tr key={record.id}>
+
+                        {/* Service */}
+                        <td>
+                          <div className="history-service">
+
+                            <span className="history-service-icon">
+                              {record.icon || "🔧"}
+                            </span>
+
+                            <div className="history-service-info">
+                              <strong>{record.service}</strong>
+                              <span>{record.category || "General Maintenance"}</span>
+                            </div>
+
+                          </div>
+                        </td>
+
+                        {/* Date */}
+                        <td>
+                          {new Date(`${record.date}T00:00:00`).toLocaleDateString(
+                            "en-US",
+                            {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            }
+                          )}
+                        </td>
+
+                        {/* Mileage */}
+                        <td>
+                          {Number(record.mileage).toLocaleString()} mi
+                        </td>
+
+                        {/* Cost */}
+                        <td className="history-cost">
+                          ${Number(record.cost).toFixed(2)}
+                        </td>
+
+                        {/* Location */}
+                        <td>{record.location || "Not specified"}</td>
+
+                      </tr>
+
+                    ))}
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+            </section>
+            {/* ===================================
     RIGHT COLUMN: MAINTENANCE SIDEBAR
 =================================== */}
 
-<div className="maintenance-right-column">
+            <div className="maintenance-right-column">
 
-  {/* ===================================
+              {/* ===================================
       MAINTENANCE COSTS
   =================================== */}
 
-  <div className="maintenance-costs-card">
+              <div className="maintenance-costs-card">
 
-    
+                <div className="costs-content">
 
-    <div className="costs-content">
+                  {/* DONUT CHART (slices sized by how much was spent in each category) */}
+                  <div className="costs-donut" style={{ background: donutBackground(costSummary?.cost_by_category) }}>
 
-      {/* DONUT CHART (slices sized by how much was spent in each category) */}
-      <div className="costs-donut" style={{ background: donutBackground(costSummary?.cost_by_category) }}>
+                    <div className="costs-donut-center">
+                      <strong>{formatMoney(costSummary?.total_spent)}</strong>
+                      <span>Total</span>
+                    </div>
 
-        <div className="costs-donut-center">
-          <strong>{formatMoney(costSummary?.total_spent)}</strong>
-          <span>Total</span>
-        </div>
+                  </div>
 
-      </div>
+                  {/* COST BREAKDOWN (only categories with spending in this period) */}
+                  <div className="costs-legend">
 
-      {/* COST BREAKDOWN (only categories with spending in this period) */}
-      <div className="costs-legend">
+                    {(costSummary?.cost_by_category || []).filter((c) => c.total > 0).map((c) => (
+                      <div className="costs-legend-item" key={c.category}>
+                        <span className={`legend-dot ${CATEGORY_STYLE[c.category]?.dot || "other"}`}></span>
+                        <span className="legend-name">{c.category}</span>
+                        <strong>{formatMoney(c.total)}</strong>
+                        <span className="legend-percent">{c.percent}%</span>
+                      </div>
+                    ))}
 
-        {(costSummary?.cost_by_category || []).filter((c) => c.total > 0).map((c) => (
-          <div className="costs-legend-item" key={c.category}>
-            <span className={`legend-dot ${CATEGORY_STYLE[c.category]?.dot || "other"}`}></span>
-            <span className="legend-name">{c.category}</span>
-            <strong>{formatMoney(c.total)}</strong>
-            <span className="legend-percent">{c.percent}%</span>
-          </div>
-        ))}
+                    {!(costSummary?.total_spent > 0) && (
+                      <p className="costs-empty">No maintenance costs in this period.</p>
+                    )}
 
-        {!(costSummary?.total_spent > 0) && (
-          <p className="costs-empty">No maintenance costs in this period.</p>
-        )}
+                  </div>
 
-      </div>
+                </div>
 
-    </div>
+              </div>
 
-  </div>
-
-  {/* ===================================
+              {/* ===================================
       COMMON SERVICES
   =================================== */}
 
-  <div className="common-services-card">
+              <div className="common-services-card">
 
-    <div className="common-services-header">
-      <h2>Common Services for Your Vehicle</h2>
+                <div className="common-services-header">
+                  <h2>Common Services for Your Vehicle</h2>
 
-    </div>
+                </div>
 
-    <div className="common-service-item">
+                <div className="common-service-item">
 
-      <span className="common-service-icon oil-icon">🛢️</span>
+                  <span className="common-service-icon oil-icon">🛢️</span>
 
-      <div className="common-service-info">
-        <strong>Oil Change</strong>
-        <span>Every 5,000 – 7,500 mi</span>
-      </div>
+                  <div className="common-service-info">
+                    <strong>Oil Change</strong>
+                    <span>Every 5,000 – 7,500 mi</span>
+                  </div>
 
-      <button
-        type="button"
-        className="common-learn-button"
-        onClick={() => setSelectedServiceInfo("oil")}
-      >
-          Learn More
-      </button>
+                  <button
+                    type="button"
+                    className="common-learn-button"
+                    onClick={() => setSelectedServiceInfo("oil")}
+                  >
+                    Learn More
+                  </button>
 
-    </div>
+                </div>
 
-    <div className="common-service-item">
+                <div className="common-service-item">
 
-      <span className="common-service-icon tire-icon">🛞</span>
+                  <span className="common-service-icon tire-icon">🛞</span>
 
-      <div className="common-service-info">
-        <strong>Tire Rotation</strong>
-        <span>Every 5,000 – 8,000 mi</span>
-      </div>
+                  <div className="common-service-info">
+                    <strong>Tire Rotation</strong>
+                    <span>Every 5,000 – 8,000 mi</span>
+                  </div>
 
-      <button
-          type="button"
-          className="common-learn-button"
-          onClick={() => setSelectedServiceInfo("tires")}
-        >
-          Learn More
-        </button>
+                  <button
+                    type="button"
+                    className="common-learn-button"
+                    onClick={() => setSelectedServiceInfo("tires")}
+                  >
+                    Learn More
+                  </button>
 
-    </div>
+                </div>
 
-    <div className="common-service-item">
+                <div className="common-service-item">
 
-      <span className="common-service-icon brake-icon">🔧</span>
+                  <span className="common-service-icon brake-icon">🔧</span>
 
-      <div className="common-service-info">
-        <strong>Brake Inspection</strong>
-        <span>Every 10,000 – 15,000 mi</span>
-      </div>
+                  <div className="common-service-info">
+                    <strong>Brake Inspection</strong>
+                    <span>Every 10,000 – 15,000 mi</span>
+                  </div>
 
-      <button
-        type="button"
-        className="common-learn-button"
-        onClick={() => setSelectedServiceInfo("brakes")}
-      >
-        Learn More
-      </button>
+                  <button
+                    type="button"
+                    className="common-learn-button"
+                    onClick={() => setSelectedServiceInfo("brakes")}
+                  >
+                    Learn More
+                  </button>
 
-    </div>
+                </div>
 
-  </div>
+              </div>
 
-</div>
+            </div>
 
-</div> {/* END OF MAINTENANCE BOTTOM GRID */}
+          </div> {/* END OF MAINTENANCE BOTTOM GRID */}
 
-  </>
-)}
+        </>
+      )}
 
-{/* ===================================
+      {/* ===================================
     ADD / EDIT MAINTENANCE RECORD
 =================================== */}
 
-{activeTab === "add" && (
-  <div className="add-record-page">
+      {activeTab === "add" && (
+        <div className="add-record-page">
 
-    <div className="add-record-header">
-      <h2>
-        {editingRecordId !== null
-          ? "Edit Maintenance Record"
-          : "Add Maintenance Record"}
-      </h2>
+          <div className="add-record-header">
+            <h2>
+              {editingRecordId !== null
+                ? "Edit Maintenance Record"
+                : "Add Maintenance Record"}
+            </h2>
 
-      <p>
-        Enter your vehicle's maintenance information below.
-      </p>
-    </div>
-
-    {/* Scan a mechanic's report: AI fills in a record for each service, for the user to review */}
-    {editingRecordId === null && !scanDraft && (
-      <>
-        <div className="scan-report-card">
-          <div className="scan-report-text">
-            <h3>📄 Scan a service report</h3>
             <p>
-              Upload a PDF or photo of a mechanic's invoice. AI reads it and fills in a separate record for
-              each service, so each one is filed under its own category.
+              Enter your vehicle's maintenance information below.
             </p>
           </div>
 
-          <button
-            type="button"
-            className="scan-report-button"
-            onClick={() => scanInputRef.current?.click()}
-            disabled={scanning}
-          >
-            {scanning ? "Reading report..." : "Upload PDF or Photo"}
-          </button>
+              {/* Scan a mechanic's report: AI fills in a record for each service, for the user to review */}
+              {editingRecordId === null && !scanDraft && (
+                <>
+                  <div className="scan-report-card">
+                    <div className="scan-report-text">
+                      <h3>📄 Scan a service report</h3>
+                      <p>
+                        Upload a PDF or photo of a mechanic's invoice. AI reads it and fills in a separate record for
+                        each service, so each one is filed under its own category.
+                      </p>
+                    </div>
 
-          <input
-            ref={scanInputRef}
-            type="file"
-            accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
-            onChange={handleScanFile}
-            hidden
-          />
+                    <button
+                      type="button"
+                      className="scan-report-button"
+                      onClick={() => scanInputRef.current?.click()}
+                      disabled={scanning}
+                    >
+                      {scanning ? "Reading report..." : "Upload PDF or Photo"}
+                    </button>
 
-          {scanError && <p className="scan-error" role="alert">{scanError}</p>}
-        </div>
+                    <input
+                      ref={scanInputRef}
+                      type="file"
+                      accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+                      onChange={handleScanFile}
+                      hidden
+                    />
 
-        <div className="scan-divider"><span>or enter a record by hand</span></div>
-      </>
-    )}
+                    {scanError && <p className="scan-error" role="alert">{scanError}</p>}
+                  </div>
 
-    {scanDraft ? (
-      <form className="add-record-card scan-review" onSubmit={saveScannedRecords}>
+                  <div className="scan-divider"><span>or enter a record by hand</span></div>
+                </>
+              )}
 
-        <div className="scan-review-top">
-          <h3>Review what the AI found</h3>
-          <p>
-            Check each service against your report and fix anything that's off. Each one is saved as its own
-            record{vehicleName ? ` for your ${vehicleName}` : ""}.
-          </p>
-        </div>
+              {scanDraft ? (
+                <form className="add-record-card scan-review" onSubmit={saveScannedRecords}>
 
-        <div className="add-record-form">
-          <div className="add-record-field">
-            <label htmlFor="scan-date">Service Date</label>
-            <input id="scan-date" type="date" name="date" value={scanDraft.date} onChange={updateScanDraft} />
+                  <div className="scan-review-top">
+                    <h3>Review what the AI found</h3>
+                    <p>
+                      Check each service against your report and fix anything that's off. Each one is saved as its own
+                      record{vehicleName ? ` for your ${vehicleName}` : ""}.
+                    </p>
+                  </div>
+
+                  <div className="add-record-form">
+                    <div className="add-record-field">
+                      <label htmlFor="scan-date">Service Date</label>
+                      <input id="scan-date" type="date" name="date" value={scanDraft.date} onChange={updateScanDraft} />
+                    </div>
+
+                    <div className="add-record-field">
+                      <label htmlFor="scan-mileage">Vehicle Mileage</label>
+                      <input
+                        id="scan-mileage"
+                        type="number"
+                        name="mileage"
+                        placeholder="Not on the report, please enter it"
+                        min="0"
+                        step="1"
+                        value={scanDraft.mileage}
+                        onChange={updateScanDraft}
+                      />
+                    </div>
+
+                    <div className="add-record-field add-record-full">
+                      <label htmlFor="scan-location">Service Location</label>
+                      <input
+                        id="scan-location"
+                        type="text"
+                        name="location"
+                        placeholder="e.g., Valvoline"
+                        value={scanDraft.location}
+                        onChange={updateScanDraft}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="scan-services">
+                    <div className="scan-services-header">
+                      <span>Services ({scanDraft.services.length})</span>
+                      <span>Cost ($)</span>
+                    </div>
+
+                    {scanDraft.services.map((row, index) => (
+                      <div className="scan-service-row" key={row.key}>
+                        {/* The category is shown for names the AI read; a renamed service is categorised when saved */}
+                        <span
+                          className="scan-service-icon"
+                          title={row.service === row.detectedAs && row.category ? row.category : "Category is set when saved"}
+                        >
+                          {row.service === row.detectedAs && row.icon ? row.icon : "🔧"}
+                        </span>
+
+                        <input
+                          type="text"
+                          aria-label={`Service ${index + 1}`}
+                          placeholder="e.g., Oil Change"
+                          value={row.service}
+                          onChange={(e) => updateScanService(row.key, "service", e.target.value)}
+                        />
+
+                        <input
+                          type="number"
+                          aria-label={`Cost of service ${index + 1}`}
+                          placeholder="0.00"
+                          min="0"
+                          step="0.01"
+                          value={row.cost}
+                          onChange={(e) => updateScanService(row.key, "cost", e.target.value)}
+                        />
+
+                        <button
+                          type="button"
+                          className="scan-service-remove"
+                          aria-label={`Remove service ${index + 1}`}
+                          onClick={() => removeScanService(row.key)}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+
+                    <button type="button" className="scan-add-service" onClick={addScanService}>
+                      + Add another service
+                    </button>
+                  </div>
+
+                  <div className="scan-total">
+                    <span>Total</span>
+                    <strong>
+                      ${scanDraft.services
+                        .reduce((total, s) => total + (Number(s.cost) || 0), 0)
+                        .toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </strong>
+                  </div>
+
+                  {scanDraft.feesAndTax !== 0 && (
+                    <p className="scan-note">
+                      {scanDraft.feesAndTax > 0
+                        ? `Includes ${formatMoney(scanDraft.feesAndTax)} of tax and shop fees, split across the services by cost.`
+                        : `Includes a ${formatMoney(-scanDraft.feesAndTax)} discount, split across the services by cost.`}
+                    </p>
+                  )}
+
+                  {scanError && <p className="scan-error" role="alert">{scanError}</p>}
+
+                  <div className="add-record-actions">
+                    <button type="button" className="record-cancel-button" onClick={cancelScan}>
+                      Cancel
+                    </button>
+
+                    <button type="submit" className="record-save-button" disabled={savingScan}>
+                      {savingScan
+                        ? "Saving..."
+                        : `+ Save ${scanDraft.services.length} Record${scanDraft.services.length === 1 ? "" : "s"}`}
+                    </button>
+                  </div>
+
+                </form>
+              ) : (
+          <div className="add-record-card">
+
+            <form onSubmit={addRecord} className="add-record-form">
+
+              <div className="add-record-field">
+                <label htmlFor="record-service">Service Performed</label>
+                <input
+                  id="record-service"
+                  type="text"
+                  name="service"
+                  placeholder="e.g., Oil Change"
+                  value={newRecord.service}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div className="add-record-field">
+                <label htmlFor="record-date">Service Date</label>
+                <input
+                  id="record-date"
+                  type="date"
+                  name="date"
+                  value={newRecord.date}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div className="add-record-field">
+                <label htmlFor="record-mileage">Vehicle Mileage</label>
+                <input
+                  id="record-mileage"
+                  type="number"
+                  name="mileage"
+                  placeholder="e.g., 43000"
+                  min="0"
+                  step="1"
+                  value={newRecord.mileage}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div className="add-record-field">
+                <label htmlFor="record-cost">Total Cost ($)</label>
+                <input
+                  id="record-cost"
+                  type="number"
+                  name="cost"
+                  placeholder="e.g., 89.99"
+                  min="0"
+                  step="0.01"
+                  value={newRecord.cost}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div className="add-record-field add-record-full">
+                <label htmlFor="record-location">Service Location</label>
+                <input
+                  id="record-location"
+                  type="text"
+                  name="location"
+                  placeholder="e.g., Valvoline"
+                  value={newRecord.location}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div className="add-record-actions">
+
+                <button
+                  type="button"
+                  className="record-cancel-button"
+                  onClick={cancelRecord}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="record-save-button"
+                  disabled={savingRecord}
+                >
+                  {savingRecord
+                    ? "Saving..."
+                    : editingRecordId !== null
+                      ? "Save Changes"
+                      : "+ Save Record"}
+                </button>
+
+              </div>
+
+            </form>
+
           </div>
-
-          <div className="add-record-field">
-            <label htmlFor="scan-mileage">Vehicle Mileage</label>
-            <input
-              id="scan-mileage"
-              type="number"
-              name="mileage"
-              placeholder="Not on the report, please enter it"
-              min="0"
-              step="1"
-              value={scanDraft.mileage}
-              onChange={updateScanDraft}
-            />
-          </div>
-
-          <div className="add-record-field add-record-full">
-            <label htmlFor="scan-location">Service Location</label>
-            <input
-              id="scan-location"
-              type="text"
-              name="location"
-              placeholder="e.g., Valvoline"
-              value={scanDraft.location}
-              onChange={updateScanDraft}
-            />
-          </div>
-        </div>
-
-        <div className="scan-services">
-          <div className="scan-services-header">
-            <span>Services ({scanDraft.services.length})</span>
-            <span>Cost ($)</span>
-          </div>
-
-          {scanDraft.services.map((row, index) => (
-            <div className="scan-service-row" key={row.key}>
-              {/* The category is shown for names the AI read; a renamed service is categorised when saved */}
-              <span
-                className="scan-service-icon"
-                title={row.service === row.detectedAs && row.category ? row.category : "Category is set when saved"}
-              >
-                {row.service === row.detectedAs && row.icon ? row.icon : "🔧"}
-              </span>
-
-              <input
-                type="text"
-                aria-label={`Service ${index + 1}`}
-                placeholder="e.g., Oil Change"
-                value={row.service}
-                onChange={(e) => updateScanService(row.key, "service", e.target.value)}
-              />
-
-              <input
-                type="number"
-                aria-label={`Cost of service ${index + 1}`}
-                placeholder="0.00"
-                min="0"
-                step="0.01"
-                value={row.cost}
-                onChange={(e) => updateScanService(row.key, "cost", e.target.value)}
-              />
-
-              <button
-                type="button"
-                className="scan-service-remove"
-                aria-label={`Remove service ${index + 1}`}
-                onClick={() => removeScanService(row.key)}
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-
-          <button type="button" className="scan-add-service" onClick={addScanService}>
-            + Add another service
-          </button>
-        </div>
-
-        <div className="scan-total">
-          <span>Total</span>
-          <strong>
-            ${scanDraft.services
-              .reduce((total, s) => total + (Number(s.cost) || 0), 0)
-              .toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </strong>
-        </div>
-
-        {scanDraft.feesAndTax !== 0 && (
-          <p className="scan-note">
-            {scanDraft.feesAndTax > 0
-              ? `Includes ${formatMoney(scanDraft.feesAndTax)} of tax and shop fees, split across the services by cost.`
-              : `Includes a ${formatMoney(-scanDraft.feesAndTax)} discount, split across the services by cost.`}
-          </p>
-        )}
-
-        {scanError && <p className="scan-error" role="alert">{scanError}</p>}
-
-        <div className="add-record-actions">
-          <button type="button" className="record-cancel-button" onClick={cancelScan}>
-            Cancel
-          </button>
-
-          <button type="submit" className="record-save-button" disabled={savingScan}>
-            {savingScan
-              ? "Saving..."
-              : `+ Save ${scanDraft.services.length} Record${scanDraft.services.length === 1 ? "" : "s"}`}
-          </button>
-        </div>
-
-      </form>
-    ) : (
-    <div className="add-record-card">
-
-      <form onSubmit={addRecord} className="add-record-form">
-
-        <div className="add-record-field">
-          <label htmlFor="record-service">Service Performed</label>
-          <input
-            id="record-service"
-            type="text"
-            name="service"
-            placeholder="e.g., Oil Change"
-            value={newRecord.service}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="add-record-field">
-          <label htmlFor="record-date">Service Date</label>
-          <input
-            id="record-date"
-            type="date"
-            name="date"
-            value={newRecord.date}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="add-record-field">
-          <label htmlFor="record-mileage">Vehicle Mileage</label>
-          <input
-            id="record-mileage"
-            type="number"
-            name="mileage"
-            placeholder="e.g., 43000"
-            min="0"
-            step="1"
-            value={newRecord.mileage}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="add-record-field">
-          <label htmlFor="record-cost">Total Cost ($)</label>
-          <input
-            id="record-cost"
-            type="number"
-            name="cost"
-            placeholder="e.g., 89.99"
-            min="0"
-            step="0.01"
-            value={newRecord.cost}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="add-record-field add-record-full">
-          <label htmlFor="record-location">Service Location</label>
-          <input
-            id="record-location"
-            type="text"
-            name="location"
-            placeholder="e.g., Valvoline"
-            value={newRecord.location}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="add-record-actions">
-
-          <button
-            type="button"
-            className="record-cancel-button"
-            onClick={cancelRecord}
-          >
-            Cancel
-          </button>
-
-          <button
-            type="submit"
-            className="record-save-button"
-            disabled={savingRecord}
-          >
-            {savingRecord
-              ? "Saving..."
-              : editingRecordId !== null
-                ? "Save Changes"
-                : "+ Save Record"}
-          </button>
+          )}
 
         </div>
+      )}
 
-      </form>
-
-    </div>
-    )}
-
-  </div>
-)}
-
-{/* ===================================
+      {/* ===================================
     MAINTENANCE RECORDS TAB
 =================================== */}
 
-{activeTab === "records" && (
-  <div className="records-page">
+      {activeTab === "records" && (
+        <div className="records-page">
 
-    <div className="records-page-header">
-      <div>
-        <h2>Maintenance History</h2>
-        <p>
-          View and manage your vehicle's maintenance
-          history, repairs, and expenses.
-        </p>
-      </div>
-
-      <button
-        type="button"
-        className="records-add-button"
-        onClick={() => setActiveTab("add")}
-      >
-        + Add Record
-      </button>
-    </div>
-
-    <div className="records-summary">
-      <div className="records-summary-card">
-        <span>📋 Total Records</span>
-        <h3>{records.length}</h3>
-        <p>Maintenance services recorded</p>
-      </div>
-
-      <div className="records-summary-card">
-        <span>💰 Total Spent</span>
-        <h3>
-          ${records.reduce(
-            (total, record) => total + Number(record.cost || 0),
-            0
-          ).toFixed(2)}
-        </h3>
-        <p>All recorded maintenance expenses</p>
-      </div>
-
-      <div className="records-summary-card">
-        <span>🔧 Last Service</span>
-        <h3>
-          {records.length > 0
-            ? new Date(
-                `${[...records].sort(
-                  (a, b) => new Date(b.date) - new Date(a.date)
-                )[0].date}T00:00:00`
-              ).toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })
-            : "N/A"}
-        </h3>
-        <p>Most recent maintenance</p>
-      </div>
-    </div>
-
-    <div className="records-table-container">
-  <table className="records-table">
-
-    <thead>
-      <tr>
-        <th>Service</th>
-        <th>Date</th>
-        <th>Mileage</th>
-        <th>Cost</th>
-        <th>Location</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-
-    <tbody>
-      {records.map((record) => (
-        <tr
-          key={record.id}
-          data-record-id={record.id}
-          className={highlightedRecordId === record.id ? "record-row-highlight" : undefined}
-        >
-
-          <td>
-            {record.icon || "🔧"} {record.service}
-          </td>
-
-          <td>{formatDate(record.date)}</td>
-
-          <td>
-            {Number(record.mileage).toLocaleString()} mi
-          </td>
-
-          <td>
-            ${Number(record.cost).toFixed(2)}
-          </td>
-
-          <td>
-            {record.location || "Not specified"}
-          </td>
-
-          <td>
-            <div className="record-action-buttons">
-
-              <button
-                type="button"
-                className="record-edit-button"
-                onClick={() => editRecord(record)}
-              >
-                ✏️ Edit
-              </button>
-
-              <button
-                type="button"
-                className="record-delete-button"
-                onClick={() => deleteRecord(record.id)}
-              >
-                🗑️ Delete
-              </button>
-
+          <div className="records-page-header">
+            <div>
+              <h2>Maintenance History</h2>
+              <p>
+                View and manage your vehicle's maintenance
+                history, repairs, and expenses.
+              </p>
             </div>
-          </td>
 
-        </tr>
-      ))}
+            <button
+              type="button"
+              className="records-add-button"
+              onClick={() => setActiveTab("add")}
+            >
+              + Add Record
+            </button>
+          </div>
 
-      {records.length === 0 && (
-        <tr>
-          <td colSpan={6} className="records-empty">
-            {recordsLoading ? "Loading records..." : "No maintenance records yet."}
-          </td>
-        </tr>
+          <div className="records-summary">
+            <div className="records-summary-card">
+              <span>📋 Total Records</span>
+              <h3>{records.length}</h3>
+              <p>Maintenance services recorded</p>
+            </div>
+
+            <div className="records-summary-card">
+              <span>💰 Total Spent</span>
+              <h3>
+                ${records.reduce(
+                  (total, record) => total + Number(record.cost || 0),
+                  0
+                ).toFixed(2)}
+              </h3>
+              <p>All recorded maintenance expenses</p>
+            </div>
+
+            <div className="records-summary-card">
+              <span>🔧 Last Service</span>
+              <h3>
+                {records.length > 0
+                  ? new Date(
+                    `${[...records].sort(
+                      (a, b) => new Date(b.date) - new Date(a.date)
+                    )[0].date}T00:00:00`
+                  ).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })
+                  : "N/A"}
+              </h3>
+              <p>Most recent maintenance</p>
+            </div>
+          </div>
+
+          <div className="records-table-container">
+            <table className="records-table">
+
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Date</th>
+                  <th>Mileage</th>
+                  <th>Cost</th>
+                  <th>Location</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {records.map((record) => (
+                  <tr
+                    key={record.id}
+                    data-record-id={record.id}
+                    className={highlightedRecordId === record.id ? "record-row-highlight" : undefined}
+                  >
+
+                    <td>
+                      {record.icon || "🔧"} {record.service}
+                    </td>
+
+                    <td>{formatDate(record.date)}</td>
+
+                    <td>
+                      {Number(record.mileage).toLocaleString()} mi
+                    </td>
+
+                    <td>
+                      ${Number(record.cost).toFixed(2)}
+                    </td>
+
+                    <td>
+                      {record.location || "Not specified"}
+                    </td>
+
+                    <td>
+                      <div className="record-action-buttons">
+
+                        <button
+                          type="button"
+                          className="record-edit-button"
+                          onClick={() => editRecord(record)}
+                        >
+                          ✏️ Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          className="record-delete-button"
+                          onClick={() => deleteRecord(record.id)}
+                        >
+                          🗑️ Delete
+                        </button>
+
+                      </div>
+                    </td>
+
+                  </tr>
+                ))}
+
+                {records.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="records-empty">
+                      {recordsLoading ? "Loading records..." : "No maintenance records yet."}
+                    </td>
+                  </tr>
+                )}
+
+              </tbody>
+
+            </table>
+          </div>
+        </div>
+
       )}
+      {/* SERVICE INFORMATION MODAL */}
+      {selectedServiceInfo && SERVICE_INFO[selectedServiceInfo] && (
+        <div className="service-info-overlay">
+          <div className="service-info-modal">
 
-    </tbody>
+            <h2>{SERVICE_INFO[selectedServiceInfo].title}</h2>
 
-  </table>
-</div>
-    </div>
+            <h3>What is it?</h3>
+            <p>{SERVICE_INFO[selectedServiceInfo].description}</p>
 
-  
-)}
-{/* ===================================
-    COMMON SERVICE INFORMATION POPUP
-=================================== */}
+            <h3>Why is it important?</h3>
+            <p>{SERVICE_INFO[selectedServiceInfo].importance}</p>
 
-{selectedServiceInfo === "oil" && (
-  <div
-    className="service-info-overlay"
-    style={{
-      position: "fixed",
-      inset: 0,
-      backgroundColor: "rgba(0, 0, 0, 0.6)",
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      zIndex: 9999,
-    }}
-  >
-    <div
-      className="service-info-modal"
-      style={{
-        backgroundColor: "white",
-        padding: "30px",
-        borderRadius: "12px",
-        maxWidth: "500px",
-        width: "90%",
-      }}
-    >
-      <h2>🛢️ Oil Change</h2>
+            <h3>Common Warning Signs</h3>
+            <ul>
+              {SERVICE_INFO[selectedServiceInfo].warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
 
-      <h3>What is it?</h3>
-      <p>
-        An oil change replaces old engine oil with fresh oil to
-        keep your engine properly lubricated.
-      </p>
+            <h3>Recommended Interval</h3>
+            <p>{SERVICE_INFO[selectedServiceInfo].interval}</p>
 
-      <h3>Why is it important?</h3>
-      <p>
-        Regular oil changes help reduce engine wear,
-        prevent overheating, and maintain performance.
-      </p>
+            <button
+              type="button"
+              className="service-info-close-button"
+              onClick={() => setSelectedServiceInfo(null)}
+            >
+              Close
+            </button>
 
-      <h3>Common Warning Signs</h3>
-      <ul>
-        <li>Oil change reminder appears.</li>
-        <li>Low engine oil level.</li>
-        <li>Unusual engine noises.</li>
-      </ul>
-
-      <h3>Recommended Interval</h3>
-      <p>
-        Follow your vehicle manufacturer's maintenance schedule.
-        Intervals vary depending on the vehicle, oil type,
-        and driving conditions.
-      </p>
-
-      <button
-        type="button"
-        onClick={() => setSelectedServiceInfo(null)}
-        style={{
-          marginTop: "20px",
-          padding: "10px 20px",
-          backgroundColor: "#2563eb",
-          color: "white",
-          border: "none",
-          borderRadius: "8px",
-          cursor: "pointer",
-        }}
-      >
-        Close
-      </button>
-    </div>
-  </div>
-)}
-{/* ===================================
-    TIRE ROTATION INFORMATION POPUP
-=================================== */}
-
-{selectedServiceInfo === "tires" && (
-  <div
-    className="service-info-overlay"
-    style={{
-      position: "fixed",
-      inset: 0,
-      backgroundColor: "rgba(0, 0, 0, 0.6)",
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      zIndex: 9999,
-    }}
-  >
-    <div
-      className="service-info-modal"
-      style={{
-        backgroundColor: "white",
-        padding: "30px",
-        borderRadius: "12px",
-        maxWidth: "500px",
-        width: "90%",
-      }}
-    >
-      <h2>🛞 Tire Rotation</h2>
-
-      <h3>What is it?</h3>
-      <p>
-        Tire rotation involves moving your tires to different
-        positions on your vehicle to promote more even wear.
-      </p>
-
-      <h3>Why is it important?</h3>
-      <p>
-        Regular tire rotations help extend tire life,
-        maintain balanced handling, and reduce uneven wear.
-      </p>
-
-      <h3>Common Warning Signs</h3>
-      <ul>
-        <li>Uneven tire tread wear.</li>
-        <li>Noticeable vibration while driving.</li>
-        <li>One set of tires wearing faster than the others.</li>
-      </ul>
-
-      <h3>Recommended Interval</h3>
-      <p>
-        Many vehicles recommend rotating tires approximately
-        every 5,000–8,000 miles. Always follow your vehicle
-        manufacturer's recommendations.
-      </p>
-
-      <button
-        type="button"
-        onClick={() => setSelectedServiceInfo(null)}
-        style={{
-          marginTop: "20px",
-          padding: "10px 20px",
-          backgroundColor: "#2563eb",
-          color: "white",
-          border: "none",
-          borderRadius: "8px",
-          cursor: "pointer",
-        }}
-      >
-        Close
-      </button>
-    </div>
-  </div>
-)}
-{/* ===================================
-    BRAKE INSPECTION INFORMATION POPUP
-=================================== */}
-
-{selectedServiceInfo === "brakes" && (
-  <div
-    className="service-info-overlay"
-    style={{
-      position: "fixed",
-      inset: 0,
-      backgroundColor: "rgba(0, 0, 0, 0.6)",
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      zIndex: 9999,
-    }}
-  >
-    <div
-      className="service-info-modal"
-      style={{
-        backgroundColor: "white",
-        padding: "30px",
-        borderRadius: "12px",
-        maxWidth: "500px",
-        width: "90%",
-      }}
-    >
-      <h2>🔧 Brake Inspection</h2>
-
-      <h3>What is it?</h3>
-      <p>
-        A brake inspection involves checking your vehicle's
-        braking system, including brake pads, rotors, calipers,
-        and brake fluid.
-      </p>
-
-      <h3>Why is it important?</h3>
-      <p>
-        Regular brake inspections help identify worn or damaged
-        components and maintain safe braking performance.
-      </p>
-
-      <h3>Common Warning Signs</h3>
-      <ul>
-        <li>Squeaking, squealing, or grinding when braking.</li>
-        <li>Vibration when pressing the brake pedal.</li>
-        <li>Reduced braking performance.</li>
-        <li>Brake warning light appears on the dashboard.</li>
-      </ul>
-
-      <h3>Recommended Interval</h3>
-      <p>
-        Brake inspection intervals vary by vehicle and driving
-        conditions. Many vehicles benefit from brake inspections
-        during regular tire rotations or scheduled maintenance.
-        Always follow your manufacturer's recommendations.
-      </p>
-
-      <button
-        type="button"
-        onClick={() => setSelectedServiceInfo(null)}
-        style={{
-          marginTop: "20px",
-          padding: "10px 20px",
-          backgroundColor: "#2563eb",
-          color: "white",
-          border: "none",
-          borderRadius: "8px",
-          cursor: "pointer",
-        }}
-      >
-        Close
-      </button>
-    </div>
-  </div>
-)}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

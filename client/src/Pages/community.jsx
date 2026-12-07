@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useLocation, useSearchParams } from "react-router-dom"
+import { Link, useLocation, useSearchParams } from "react-router-dom"
 import { authFetch, getTokenPayload } from "../auth.js"
 import { checkPhotoFile, limitedPhoto, uploadPostPhoto } from "../cloudinary.js"
 import { VehiclePhoto } from "../VehiclePhoto.jsx"
@@ -292,7 +292,7 @@ function PostComments({ postId, now, onCountChange }) {
 
 function Community() {
 
-  const { state } = useLocation()
+  const { key: navigationKey, state } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState(state?.tab === "trending" ? "trending" : "for-you")
 
@@ -300,13 +300,15 @@ function Community() {
   const [trendingPreview, setTrendingPreview] = useState(null)
   const [trendingRevision, setTrendingRevision] = useState(0)
   const feedRef = useRef(null)
+  const linkedPostRef = useRef(null)
 
   const refreshTrending = () => setTrendingRevision((revision) => revision + 1)
   const [vehicles, setVehicles] = useState([])
   // Topic, search query, and highlighted post are URL-backed so Topbar search works across pages
   const activeTopic = searchParams.get("topic") || ""
   const searchQuery = searchParams.get("q") || ""
-  const highlightedPostId = searchParams.get("post") || ""
+  const highlightedPostId = searchParams.get('post') || ''
+  const flashPost = state?.flashPost === true
 
   const setActiveTopic = (topic) => {
     const next = new URLSearchParams(searchParams)
@@ -390,7 +392,7 @@ function Community() {
       engagementCount(b) - engagementCount(a) || Date.parse(b.created_at) - Date.parse(a.created_at)
     )
   }
-  if (searchQuery.trim()) {
+  if (searchQuery.trim() && !highlightedPostId) {
     visiblePosts = visiblePosts.filter((post) => matchesCommunityQuery(post, searchQuery))
   }
   const [now, setNow] = useState(Date.now)
@@ -427,23 +429,46 @@ function Community() {
     if (showTrending) params.set("sort", "trending")
     if (showMyPosts && viewerId != null) params.set("user_id", String(viewerId))
     const query = params.toString()
-    return { url: query ? "/api/posts?" + query : "/api/posts" }
-  }, [activeTopic, showMyPosts, showTrending, viewerId])
+    return { url: query ? "/api/posts?" + query : "/api/posts", postId: highlightedPostId }
+  }, [activeTopic, highlightedPostId, showMyPosts, showTrending, viewerId])
   const loading = completedRequest !== feedRequest
 
   useEffect(() => {
-    if (!highlightedPostId || loading) return
-    const card = document.querySelector(`[data-post-id="${highlightedPostId}"]`)
-    card?.scrollIntoView({ behavior: "smooth", block: "center" })
-  }, [highlightedPostId, loading, visiblePosts.length])
+    const post = linkedPostRef.current
+    if (!highlightedPostId || loading || !post) return
+
+    if (!flashPost) {
+      post.scrollIntoView?.({ behavior: "smooth", block: "center" })
+      return
+    }
+
+    const frame = window.requestAnimationFrame(() => {
+      const postTop = window.scrollY + post.getBoundingClientRect().top
+      window.scrollTo({ top: postTop - window.innerHeight * 0.2, behavior: "instant" })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [flashPost, highlightedPostId, loading, navigationKey, visiblePosts.length])
 
   useEffect(() => {
     let ignore = false
     authFetch(feedRequest.url)
-      .then((data) => {
+      .then(async (data) => {
         if (ignore) return
-        setPosts(data.posts || [])
-        setStatusMessage("")
+        const feed = data.posts || []
+        const { postId } = feedRequest
+        let linkedPost = null
+        let message = ""
+        if (postId && !feed.some((post) => String(post.id) === postId)) {
+          try {
+            const result = await authFetch("/api/posts/" + encodeURIComponent(postId))
+            linkedPost = result.post
+          } catch {
+            message = "Unable to find the linked post."
+          }
+        }
+        if (ignore) return
+        setPosts(linkedPost ? [linkedPost, ...feed] : feed)
+        setStatusMessage(message)
       })
       .catch((error) => {
         if (ignore) return
@@ -580,7 +605,7 @@ function Community() {
   }
 
 
- //Liking and unliking a post (PUT likes it, DELETE removes the like)
+  //Liking and unliking a post (PUT likes it, DELETE removes the like)
 
   const handleLike = async (post) => {
 
@@ -837,7 +862,7 @@ function Community() {
 
             <textarea
               placeholder=
-                "Share your experience, ask a question, or post an update..."
+              "Share your experience, ask a question, or post an update..."
               ref={postTextRef}
               value={postText}
               onChange={(event) => {
@@ -1011,154 +1036,158 @@ function Community() {
 
           ) : (
 
-            visiblePosts.map((post) => (
+            visiblePosts.map((post) => {
+              const isLinkedPost = String(post.id) === highlightedPostId
+              const highlightClass = flashPost ? "community-post-card--flash" : "community-post-card--highlight"
+              return (
 
-              <article
-                key={post.id}
-                data-post-id={post.id}
-                className={`community-post-card${highlightedPostId && String(post.id) === String(highlightedPostId) ? " community-post-card--highlight" : ""}`}
-              >
+                <article
+                  key={isLinkedPost && flashPost ? navigationKey + ":" + post.id : post.id}
+                  data-post-id={post.id}
+                  ref={isLinkedPost ? linkedPostRef : undefined}
+                  className={`community-post-card${isLinkedPost ? " " + highlightClass : ""}`}
+                >
 
-                <div className="community-post-header">
+                  <div className="community-post-header">
 
-                  <div className="community-post-author">
-                    <div className="community-avatar" aria-hidden="true">{post.username?.charAt(0)?.toUpperCase() || "U"}</div>
-                    <div className="community-post-byline">
-                      <strong>{post.username || "DriveCare User"}</strong>
-                      <time className="community-timestamp" dateTime={post.created_at || undefined}>
-                        {formatRelativeAge(post.created_at, now)}
-                      </time>
+                    <div className="community-post-author">
+                      <div className="community-avatar" aria-hidden="true">{post.username?.charAt(0)?.toUpperCase() || "U"}</div>
+                      <div className="community-post-byline">
+                        <strong>{post.username || "DriveCare User"}</strong>
+                        <time className="community-timestamp" dateTime={post.created_at || undefined}>
+                          {formatRelativeAge(post.created_at, now)}
+                        </time>
+                      </div>
                     </div>
+
+
+                    {post.vehicle_make && (
+
+                      <span className="community-vehicle-tag">
+
+                        {post.vehicle_year}{" "}
+                        {post.vehicle_make}{" "}
+                        {post.vehicle_model}
+
+                      </span>
+
+                    )}
+
+                    {post.topic && <span className="community-post-topic">#{post.topic}</span>}
+
+                    {viewerId != null && String(post.user_id) === String(viewerId) && (
+                      <EntryOptions
+                        label="Post options"
+                        disabled={pendingPostId !== null}
+                        onEdit={() => startPostEdit(post)}
+                        onDelete={() => deletePost(post)}
+                      />
+                    )}
+
+                  </div>
+
+                  {postEdit?.id === post.id ? (
+                    <form className="community-post-editor" onSubmit={(event) => savePostEdit(event, post)}>
+                      <textarea
+                        aria-label="Edit post text"
+                        value={postEdit.body}
+                        disabled={pendingPostId === post.id}
+                        onChange={(event) => setPostEdit({ ...postEdit, body: event.target.value })}
+                        rows={4}
+                      />
+                      {postEditImage(post) && (
+                        <img src={postEditImage(post)} alt="Post photo preview" className="community-post-image" />
+                      )}
+                      <input
+                        ref={editPhotoInputRef}
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        onChange={(event) => chooseEditPhoto(event, post.id)}
+                      />
+                      <div className="community-post-editor-photo-actions">
+                        <button type="button" disabled={pendingPostId !== null} onClick={() => editPhotoInputRef.current?.click()}>
+                          {postEditImage(post) ? "Replace Photo" : "Add Photo"}
+                        </button>
+                        {postEditImage(post) && (
+                          <button type="button" disabled={pendingPostId !== null} onClick={removeEditPhoto} className="community-post-editor-remove-photo">
+                            Remove Photo
+                          </button>
+                        )}
+                      </div>
+                      <div className="community-post-editor-actions">
+                        <button type="button" disabled={pendingPostId === post.id} onClick={() => {
+                          setPostEdit(null)
+                          setPostActionError(null)
+                        }}>
+                          Cancel
+                        </button>
+                        <button type="submit" disabled={pendingPostId !== null || (!postEdit.body.trim() && !postEditImage(post))}>
+                          {pendingPostId === post.id ? "Saving..." : "Save"}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <p className="community-post-text">{post.body}</p>
+                  )}
+
+                  {postActionError?.id === post.id && (
+                    <p className="community-post-error" role="alert">{postActionError.message}</p>
+                  )}
+
+
+                  {postEdit?.id !== post.id && post.image_url && (
+
+                    <img
+                      src={limitedPhoto(post.image_url, 900)}
+                      alt="Community post"
+                      className="community-post-image"
+                      loading="lazy"
+                    />
+
+                  )}
+
+
+                  <div className="community-post-actions">
+
+                    <button
+                      type="button"
+                      className={post.liked_by_me ? "liked" : ""}
+                      onClick={() =>
+                        handleLike(post)
+                      }
+                      aria-pressed={post.liked_by_me}
+                    >
+                      {post.liked_by_me ? "♥" : "♡"} {post.like_count || 0}
+                    </button>
+
+
+                    <button
+                      type="button"
+                      className={openComments.includes(post.id) ? "active" : ""}
+                      onClick={() => toggleComments(post.id)}
+                      aria-expanded={openComments.includes(post.id)}
+                    >
+
+                      💬 {post.comment_count || 0}
+
+                    </button>
+
                   </div>
 
 
-                  {post.vehicle_make && (
-
-                    <span className="community-vehicle-tag">
-
-                      {post.vehicle_year}{" "}
-                      {post.vehicle_make}{" "}
-                      {post.vehicle_model}
-
-                    </span>
-
-                  )}
-
-                  {post.topic && <span className="community-post-topic">#{post.topic}</span>}
-
-                  {viewerId != null && String(post.user_id) === String(viewerId) && (
-                    <EntryOptions
-                      label="Post options"
-                      disabled={pendingPostId !== null}
-                      onEdit={() => startPostEdit(post)}
-                      onDelete={() => deletePost(post)}
+                  {/* Comments open under the post when the 💬 button is clicked */}
+                  {openComments.includes(post.id) && (
+                    <PostComments
+                      postId={post.id}
+                      now={now}
+                      onCountChange={(change) => changeCommentCount(post.id, change)}
                     />
                   )}
 
-                </div>
-
-                {postEdit?.id === post.id ? (
-                  <form className="community-post-editor" onSubmit={(event) => savePostEdit(event, post)}>
-                    <textarea
-                      aria-label="Edit post text"
-                      value={postEdit.body}
-                      disabled={pendingPostId === post.id}
-                      onChange={(event) => setPostEdit({ ...postEdit, body: event.target.value })}
-                      rows={4}
-                    />
-                    {postEditImage(post) && (
-                      <img src={postEditImage(post)} alt="Post photo preview" className="community-post-image" />
-                    )}
-                    <input
-                      ref={editPhotoInputRef}
-                      type="file"
-                      accept="image/*"
-                      hidden
-                      onChange={(event) => chooseEditPhoto(event, post.id)}
-                    />
-                    <div className="community-post-editor-photo-actions">
-                      <button type="button" disabled={pendingPostId !== null} onClick={() => editPhotoInputRef.current?.click()}>
-                        {postEditImage(post) ? "Replace Photo" : "Add Photo"}
-                      </button>
-                      {postEditImage(post) && (
-                        <button type="button" disabled={pendingPostId !== null} onClick={removeEditPhoto} className="community-post-editor-remove-photo">
-                          Remove Photo
-                        </button>
-                      )}
-                    </div>
-                    <div className="community-post-editor-actions">
-                      <button type="button" disabled={pendingPostId === post.id} onClick={() => {
-                        setPostEdit(null)
-                        setPostActionError(null)
-                      }}>
-                        Cancel
-                      </button>
-                      <button type="submit" disabled={pendingPostId !== null || (!postEdit.body.trim() && !postEditImage(post))}>
-                        {pendingPostId === post.id ? "Saving..." : "Save"}
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <p className="community-post-text">{post.body}</p>
-                )}
-
-                {postActionError?.id === post.id && (
-                  <p className="community-post-error" role="alert">{postActionError.message}</p>
-                )}
-
-
-                {postEdit?.id !== post.id && post.image_url && (
-
-                  <img
-                    src={limitedPhoto(post.image_url, 900)}
-                    alt="Community post"
-                    className="community-post-image"
-                    loading="lazy"
-                  />
-
-                )}
-
-
-                <div className="community-post-actions">
-
-                  <button
-                    type="button"
-                    className={post.liked_by_me ? "liked" : ""}
-                    onClick={() =>
-                      handleLike(post)
-                    }
-                    aria-pressed={post.liked_by_me}
-                  >
-                    {post.liked_by_me ? "♥" : "♡"} {post.like_count || 0}
-                  </button>
-
-
-                  <button
-                    type="button"
-                    className={openComments.includes(post.id) ? "active" : ""}
-                    onClick={() => toggleComments(post.id)}
-                    aria-expanded={openComments.includes(post.id)}
-                  >
-
-                    💬 {post.comment_count || 0}
-
-                  </button>
-
-                </div>
-
-
-                {/* Comments open under the post when the 💬 button is clicked */}
-                {openComments.includes(post.id) && (
-                  <PostComments
-                    postId={post.id}
-                    now={now}
-                    onCountChange={(change) => changeCommentCount(post.id, change)}
-                  />
-                )}
-
-              </article>
-
-            ))
+                </article>
+              )
+            })
 
           )}
 
@@ -1244,7 +1273,17 @@ function Community() {
                           loading="lazy"
                         />
                       )}
-                      <small>{Number(post.like_count ?? 0)} likes · {Number(post.comment_count ?? 0)} comments</small>
+                      <div className="community-trending-footer">
+                        <small>{Number(post.like_count ?? 0)} likes · {Number(post.comment_count ?? 0)} comments</small>
+                        <Link
+                          to={"/community?post=" + encodeURIComponent(post.id)}
+                          state={{ flashPost: true }}
+                          className="community-trending-link"
+                          aria-label={`View trending post by ${post.username || "DriveCare User"}`}
+                        >
+                          View {"\u2192"}
+                        </Link>
+                      </div>
                     </li>
                   ))}
                 </ul>
