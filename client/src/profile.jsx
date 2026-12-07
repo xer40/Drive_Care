@@ -33,7 +33,7 @@ export default function Profile() {
   const [editedDisplay, setEditedDisplay] = useState("");
 
 
-  const[location, setLocation] = useState(userPayload?.location || "No location set");
+  const [location] = useState(userPayload?.location || "No location set");
 
  useEffect(() => {
     async function loadUserProfile() {
@@ -83,7 +83,7 @@ export default function Profile() {
        setDisplayName(data.user.display_name);
         setDisplayEdit(false);
 
-    } catch (error) {
+    } catch {
 
       alert("Display name couldn't be updated. Please try again");
     }
@@ -207,7 +207,7 @@ export default function Profile() {
         current_password: "", new_password: "", confirm_password: ""
       });
     }
-      catch (error) {
+      catch {
         alert("Password could not be updated.");
       }
   }

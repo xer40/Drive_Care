@@ -68,6 +68,9 @@ const toApiRecord = (record) => ({
 const formatDate = (date) =>
   new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
+// Shown while a car's records load (one shared empty list, so effects that watch the records don't rerun)
+const NO_RECORDS = [];
+
 const formatMoney = (amount) =>
   `$${Number(amount || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
@@ -259,8 +262,25 @@ function Maintenance() {
     return () => window.clearTimeout(timer);
   }, [location.state, vehiclesLoaded, vehicles, navigate, openDiagnostics]);
 
-  // Maintenance records for the selected car, from the database
-  const [records, setRecords] = useState([]);
+  // Yearly maintenance statistics and all-time expense breakdown use this period
+  const costPeriod = "all";
+  const [savingRecord, setSavingRecord] = useState(false);
+  // Bumped after a save or delete so everything below reloads
+  const [dataVersion, setDataVersion] = useState(0);
+  // Which car (and version) the records on screen belong to; anything else means they're still loading
+  const [recordsLoadedFor, setRecordsLoadedFor] = useState(null);
+  const recordsLoading = Boolean(selectedVehicleId) && recordsLoadedFor !== `${selectedVehicleId}-${dataVersion}`;
+
+  // Maintenance records and summaries for the selected car, from the database. Each is saved with the car (and
+  // version) it was loaded for, so after switching cars the old car's numbers never show while the new ones load
+  const loadKey = `${selectedVehicleId}-${dataVersion}`;
+  const costKey = `${loadKey}-${costPeriod}`;
+  const [loadedRecords, setLoadedRecords] = useState({ key: null, list: [] });
+  const [loadedYearSummary, setLoadedYearSummary] = useState({ key: null, data: null });
+  const [loadedCostSummary, setLoadedCostSummary] = useState({ key: null, data: null });
+  const records = loadedRecords.key === loadKey ? loadedRecords.list : NO_RECORDS;
+  const yearSummary = loadedYearSummary.key === loadKey ? loadedYearSummary.data : null;
+  const costSummary = loadedCostSummary.key === costKey ? loadedCostSummary.data : null;
 
   const filteredRecords = records.filter((record) =>
     selectedCategory === "all" ||
@@ -272,30 +292,18 @@ function Maintenance() {
     const row = document.querySelector(`[data-record-id="${highlightedRecordId}"]`);
     row?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [highlightedRecordId, activeTab, records]);
-  // Yearly maintenance statistics and all-time expense breakdown
-  const [yearSummary, setYearSummary] = useState(null);
-  const costPeriod = "all";
-  const [costSummary, setCostSummary] = useState(null);
-  const [savingRecord, setSavingRecord] = useState(false);
-  // Bumped after a save or delete so everything below reloads
-  const [dataVersion, setDataVersion] = useState(0);
-  // Which car (and version) the records on screen belong to; anything else means they're still loading
-  const [recordsLoadedFor, setRecordsLoadedFor] = useState(null);
-  const recordsLoading = Boolean(selectedVehicleId) && recordsLoadedFor !== `${selectedVehicleId}-${dataVersion}`;
   // Load the selected car's maintenance records and yearly summary
   useEffect(() => {
     if (!selectedVehicleId) return;
 
     // Prevent outdated API responses from updating the selected vehicle's data
     let cancelled = false;
-
-    setRecords([]);
-    setYearSummary(null);
+    const key = `${selectedVehicleId}-${dataVersion}`;
 
     authFetch(`/api/vehicles/${selectedVehicleId}/maintenance`)
       .then((data) => {
         if (!cancelled) {
-          setRecords(data.records.map(toPageRecord));
+          setLoadedRecords({ key, list: data.records.map(toPageRecord) });
         }
       })
       .catch((err) => {
@@ -303,13 +311,13 @@ function Maintenance() {
       })
       .finally(() => {
         if (!cancelled) {
-          setRecordsLoadedFor(`${selectedVehicleId}-${dataVersion}`);
+          setRecordsLoadedFor(key);
         }
       });
 
     authFetch(`/api/vehicles/${selectedVehicleId}/maintenance/summary?period=year`)
       .then((data) => {
-        if (!cancelled) setYearSummary(data);
+        if (!cancelled) setLoadedYearSummary({ key, data });
       })
       .catch((err) => {
         console.error("Could not load maintenance summary:", err.message);
@@ -325,12 +333,11 @@ function Maintenance() {
     if (!selectedVehicleId) return;
 
     let cancelled = false;
-
-    setCostSummary(null);
+    const key = `${selectedVehicleId}-${dataVersion}-${costPeriod}`;
 
     authFetch(`/api/vehicles/${selectedVehicleId}/maintenance/summary?period=${costPeriod}`)
       .then((data) => {
-        if (!cancelled) setCostSummary(data);
+        if (!cancelled) setLoadedCostSummary({ key, data });
       })
       .catch((err) => {
         console.error("Could not load maintenance costs:", err.message);

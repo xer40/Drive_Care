@@ -10,8 +10,9 @@ body {
 .header {
     font-size: 36px;
     margin-left: 100px;
-    font-family: Inter;
+    font-family: inherit;
     font-weight: 700;
+    color: #0f172a;
     position: absolute;
     top: 60px;
 
@@ -20,7 +21,7 @@ body {
 .subheader {
     font-size: 20px;
     margin-left: 100px;
-    font-family: Inter;
+    font-family: inherit;
     font-weight: 450;
     position: absolute;
     margin-top: 45px;
@@ -58,7 +59,7 @@ body {
     top: 30px;
     right: 40px;
     font-size: 18px;
-    font-family: inter;
+    font-family: inherit;
     font-weight: 700;
     cursor: pointer;
     gap: 7px;
@@ -82,7 +83,7 @@ body {
     position: absolute;
     top: 87px;
     left: 200px;
-    font-family: inter;
+    font-family: inherit;
     font-size: 18px;
     font-weight: 550;
 }
@@ -108,7 +109,7 @@ body {
 
 .location {
     position: absolute;
-    font-family: inter;
+    font-family: inherit;
     font-size: 16px;
     bottom: 30px;
     padding-left: 549px; 
@@ -140,7 +141,7 @@ body {
     bottom: 47px;
     left: 252px;
     font-size: 15px;
-    font-family: inter;
+    font-family: inherit;
     font-weight: 600;
 }
 
@@ -150,7 +151,7 @@ body {
     font-size: 17px;
     padding-left: 252px;
     bottom: 30px;
-    font-family: inter;
+    font-family: inherit;
   
 
 }
@@ -163,7 +164,7 @@ body {
     position: absolute;
     bottom: 49px;
     font-size: 15px;
-    font-family: inter;
+    font-family: inherit;
     left: 549px;
     font-weight: 600;
 
@@ -176,7 +177,7 @@ body {
     padding-left: 200px;
     top: 40px;
     font-size: 30px;
-    font-family: inter;
+    font-family: inherit;
     
 }
 
@@ -208,7 +209,7 @@ body {
 .account-info-header {
 
     font-size: 20px;
-    font-family: inter;
+    font-family: inherit;
     font-weight: 700;
     margin-top: 10px;
     margin-left: 40px;
@@ -219,7 +220,7 @@ body {
 .account-info-subheader {
 
     font-size: 15px;
-    font-family: inter;
+    font-family: inherit;
     font-weight: 420;
     margin-left: 40px;
     margin-top: 37px;
@@ -247,6 +248,7 @@ body {
     justify-content: center;
     background: transparent;
     border: none;
+    color: #334155;
     font-size: 25px;
     top: 17px;
     right: 20px;
@@ -289,7 +291,7 @@ body {
     position: absolute;
     padding-left: 25px;
     font-size: 17px;
-    font-family: inter;
+    font-family: inherit;
     margin-top: 4px;
     display: flex;
     gap: 10px;
@@ -300,7 +302,7 @@ body {
     bottom: 40.5px;
     padding-left: 25px;
     font-size: 17px;
-    font-family: inter;
+    font-family: inherit;
     display: flex;
     
     
@@ -339,14 +341,14 @@ body {
 }
 
 .newpass button {
-    font-family: inter;
+    font-family: inherit;
     cursor: pointer;
     font-size: 15px;
 }
 
 .newpass input {
 
-    font-family: inter;
+    font-family: inherit;
 }
 
 
@@ -374,7 +376,7 @@ body {
     align-items: center;
     display: flex;
     gap: 12px;
-    font-family: inter;
+    font-family: inherit;
 }
 
 
@@ -434,7 +436,7 @@ body {
 
     position: absolute;
     font-size: 20px;
-    font-family: inter;
+    font-family: inherit;
     font-weight: 700;
     margin-top: 10px;
     margin-left: 79px;
@@ -443,7 +445,7 @@ body {
 .privacy-subheader {
 
     font-size: 15px;
-    font-family: inter;
+    font-family: inherit;
     font-weight: 420;
     margin-left: 79px;
     margin-top: 37px;
@@ -460,7 +462,7 @@ body {
     left: 207px;
     position: relative;
     top: 690px;
-    font-family: inter;
+    font-family: inherit;
     border: 1px solid #cbd5e1;
     
     
@@ -474,6 +476,7 @@ body {
     justify-content: center;
     background: transparent;
     border: none;
+    color: #334155;
     font-size: 26px;
     top: 17px;
     right: 20px;
@@ -508,13 +511,13 @@ body {
 
 .input-email {
 
-   font-family: inter;
+   font-family: inherit;
    font-size: 16px;
 }
 
 .email-header {
 
-    font-family: inter;
+    font-family: inherit;
     font-size: 16px;
 }
 
@@ -536,7 +539,7 @@ body {
     background-color: #f8fafc;
     color: #1f2937;
     cursor: pointer;
-    font-family: Inter;
+    font-family: inherit;
     width: 60px;
     height: 22px;
     align-items: center;
@@ -550,7 +553,7 @@ body {
 
 .contbutton {
 
-    font-family: inter; 
+    font-family: inherit; 
     width: 65px;
     height: 22px;
      align-items: center;
@@ -569,21 +572,21 @@ body {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-family: inter;
+    font-family: inherit;
     font-size: 16.5px;
 }
 
 .cancel-display {
 
     cursor: pointer;
-    font-family: inter;
+    font-family: inherit;
     font-size: 15px;
 }
 
 .confirm-display {
 
     cursor: pointer;
-    font-family: inter;
+    font-family: inherit;
     font-size: 15px;
 
 }

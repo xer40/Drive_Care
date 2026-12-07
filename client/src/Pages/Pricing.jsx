@@ -99,7 +99,7 @@ function Pricing() {
                       : '✨ Free Quota'}
                 </span>
                 <span className="dc-usage-count">
-                  {dailyUsed}/{dailyLimit} today · {weeklyUsed}/{weeklyLimit} week
+                  {dailyLimit - dailyUsed}/{dailyLimit} today · {weeklyLimit - weeklyUsed}/{weeklyLimit} week
                 </span>
               </div>
 
