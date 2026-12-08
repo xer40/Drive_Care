@@ -62,6 +62,11 @@ CREATE INDEX vehicles_user_id_idx ON vehicles (user_id);
 CREATE TRIGGER vehicles_updated_at BEFORE UPDATE ON vehicles
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+-- The car shown first in the app. Added here because users is created before vehicles.
+-- Deleting that car clears it, and the newest car counts as primary again
+ALTER TABLE users ADD COLUMN primary_vehicle_id bigint
+  CONSTRAINT users_primary_vehicle_id_fkey REFERENCES vehicles (id) ON DELETE SET NULL;
+
 
 -- ---------- Maintenance records ----------
 

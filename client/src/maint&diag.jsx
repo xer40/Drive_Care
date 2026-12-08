@@ -43,6 +43,7 @@ import { formatResetTime, useSubscription } from "./subscriptionContext.js";
 import DiagnosticsChat from "./DiagnosticsChat.jsx";
 import { VehiclePhoto, ChangePhotoButton } from "./VehiclePhoto.jsx";
 import VehicleOptionsMenu from "./Components/VehicleOptionsMenu.jsx";
+import { withPrimary } from "./vehicleOrder.js";
 
 // The API stores a record as { service_type, service_date, service_location, category, category_icon, ... }.
 // The page's tables and form use shorter names, so records are converted on the way in and out
@@ -229,7 +230,9 @@ function Maintenance() {
 
   // After deleting a car, switch to the next one (its records were deleted with it on the server)
   const handleVehicleDeleted = (vehicleId) => {
-    const remaining = vehicles.filter((v) => v.id !== vehicleId);
+    const left = vehicles.filter((v) => v.id !== vehicleId);
+    // If the primary car was deleted, the next car (as the server orders them) becomes primary
+    const remaining = left[0]?.is_primary ? left : withPrimary(left);
     setVehicles(remaining);
     setSelectedVehicleId(remaining[0]?.id ?? null);
     if (remaining.length === 0) sessionStorage.removeItem("selectedVehicleId");
@@ -709,6 +712,7 @@ const saveScannedRecords = async (e) => {
                         vehicle={selectedVehicle}
                         onUpdated={(updated) => setVehicles((prev) => prev.map((v) => (v.id === updated.id ? updated : v)))}
                         onDeleted={handleVehicleDeleted}
+                        onMadePrimary={(vehicleId) => setVehicles((prev) => withPrimary(prev, vehicleId))}
                         showPhotoOption={false}
                       />
                     </div>

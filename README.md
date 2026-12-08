@@ -6,7 +6,7 @@ A full-stack web app for tracking your car's maintenance and getting help with c
 
 - **Accounts:** sign up, log in and log out. Passwords are hashed with bcrypt and never stored in plain text. The profile page changes your display name, email and password (after re-entering the current one).
 - **Logins with tokens:** signing up or logging in returns a JSON Web Token (JWT) that is valid for 1 hour, so new users are logged in straight away.
-- **Garage:** add vehicles, then edit, delete or add a photo to any of them from its ••• menu, and see each car's mileage, last service and spending on the homepage.
+- **Garage:** add vehicles, then edit, delete, add a photo to or make primary any of them from its ••• menu, and see each car's mileage, last service and spending on the homepage. The primary car is shown first on the homepage and picked first on the maintenance page.
 - **Maintenance tracking:** log, edit and delete services. Each record is sorted into a category (Brakes, Tires, Oil & Fluids, ...) for the costs chart and the stats.
 - **AI invoice scanner:** upload a PDF or photo of a mechanic's invoice; the AI reads it and fills in one record per service, with tax and shop fees shared out by cost. You review everything before it's saved.
 - **AI diagnostic assistant:** diagnoses car problems with Google Gemini. It matches the symptoms against known problems for that year, make and model, uses the user's service history to rule out parts that were recently fixed, and flags overdue maintenance. It can look things up in the database while it works (older records, reminders, past conversations, community posts). Past conversations can be reopened from the chat history sidebar.
@@ -211,7 +211,7 @@ PostgreSQL 17. [`server/schema.sql`](server/schema.sql) is the full definition a
 
 | Table | Holds | Belongs to |
 |---|---|---|
-| `users` | Accounts: `username`, `email`, `password_hash`, `avatar_url`, `display_name` | |
+| `users` | Accounts: `username`, `email`, `password_hash`, `avatar_url`, `display_name`, `primary_vehicle_id` (the car shown first) | |
 | `vehicles` | A user's cars: `make`, `model`, `year`, `vin`, `current_mileage`, `photo` (Cloudinary link) | `users` |
 | `maintenance_records` | Services done: `service_type`, `service_date`, `mileage`, `cost`, `service_location` (where it was done) | `vehicles` |
 | `reminders` | Services coming up: `service_type`, `due_date`, `due_mileage`, `is_done` | `vehicles` |
@@ -228,7 +228,7 @@ Rules the database enforces:
 - **Reminders:** each needs a `due_date` or a `due_mileage`.
 - **Likes:** a user can like a post only once.
 - **Deleting a user** removes their vehicles, records, reminders, posts, comments, likes and conversations.
-- **Deleting a vehicle** removes its maintenance records and reminders. Posts and conversations that tagged it are kept and lose the tag.
+- **Deleting a vehicle** removes its maintenance records and reminders. Posts and conversations that tagged it are kept and lose the tag, and if it was your primary car, the newest one counts as primary again.
 - **`updated_at`** is set by a trigger on every update, so the server never sets it. `reminders`, `post_likes` and `ai_messages` have no `updated_at`.
 - **IDs** are assigned by the database and can't be set by hand.
 
@@ -284,7 +284,8 @@ const { vehicle } = await authFetch('/api/vehicles', {
 
 | Method | Path | Body |
 |---|---|---|
-| `GET` | `/api/vehicles` | |
+| `GET` | `/api/vehicles` | none. Returns your primary car first (`is_primary: true`), then newest first |
+| `PUT` | `/api/vehicles/:id/primary` | none. Makes that car your primary one |
 | `POST` | `/api/vehicles` | `make`, `model`, `year`, optional `vin`, `current_mileage`, `photo` |
 | `POST` | `/api/vehicles/photo-upload` | none (returns a one-time signature for uploading a photo to Cloudinary) |
 | `GET` | `/api/vehicles/:id` | |

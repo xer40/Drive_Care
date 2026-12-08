@@ -1,5 +1,5 @@
 /**
- * "•••" menu on a vehicle with Edit, Add/Change photo and Delete. Edit opens a form for the car's details; Delete
+ * "•••" menu on a vehicle with Edit, Make primary, Add/Change photo and Delete. Edit opens a form for the car's details; Delete
  * asks for confirmation first.
  *
  * **Module name:** client/Components/VehicleOptionsMenu
@@ -8,11 +8,13 @@
  *
  * **Important functions (inputs -> outputs):**
  *
- * - `VehicleOptionsMenu({ vehicle, onUpdated, onDeleted, showPhotoOption, className })`: the ••• button and its
- *   menu. Calls `onUpdated(updatedVehicle)` after an edit or photo is saved and `onDeleted(vehicle.id)` after a
+ * - `VehicleOptionsMenu({ vehicle, onUpdated, onDeleted, onMadePrimary, showPhotoOption, className })`: the •••
+ *   button and its menu. Calls `onUpdated(updatedVehicle)` after an edit or photo is saved and `onDeleted(vehicle.id)` after a
  *   delete. `showPhotoOption={false}` hides Add/Change photo where the page already has its own photo button.
  * - `saveEdit(event)`: checks the form, then PATCHes `{ year, make, model, current_mileage, vin }` to
  *   `/api/vehicles/:id`.
+ * - `makePrimary()`: PUT `/api/vehicles/:id/primary`, then calls `onMadePrimary(vehicle.id)`. Hidden for the car
+ *   that is already primary.
  * - `choosePhoto(event)`: uploads the chosen photo to Cloudinary, then PATCHes it as the vehicle's `photo`.
  * - `deleteVehicle()`: asks for confirmation, then sends DELETE `/api/vehicles/:id`.
  *
@@ -50,7 +52,7 @@ const toForm = (vehicle) => ({
 
 const readableError = (err) => (err.message === "Failed to fetch" ? "Can't reach the server." : err.message)
 
-function VehicleOptionsMenu({ vehicle, onUpdated, onDeleted, showPhotoOption = true, className = "" }) {
+function VehicleOptionsMenu({ vehicle, onUpdated, onDeleted, onMadePrimary, showPhotoOption = true, className = "" }) {
   const wrapperRef = useRef(null)
   const photoInputRef = useRef(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -122,6 +124,19 @@ function VehicleOptionsMenu({ vehicle, onUpdated, onDeleted, showPhotoOption = t
     }
   }
 
+  const makePrimary = async () => {
+    setMenuOpen(false)
+    setBusy(true)
+    try {
+      await authFetch(`/api/vehicles/${vehicle.id}/primary`, { method: "PUT" })
+      onMadePrimary(vehicle.id)
+    } catch (err) {
+      window.alert(`Could not make the ${vehicleName(vehicle)} your primary car: ${readableError(err)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const choosePhoto = async (event) => {
     const file = event.target.files?.[0]
     event.target.value = "" // so choosing the same file again still works
@@ -177,6 +192,11 @@ function VehicleOptionsMenu({ vehicle, onUpdated, onDeleted, showPhotoOption = t
           <button type="button" role="menuitem" onClick={startEdit}>
             ✏️ Edit vehicle
           </button>
+          {onMadePrimary && !vehicle.is_primary && (
+            <button type="button" role="menuitem" onClick={makePrimary}>
+              ⭐ Make primary
+            </button>
+          )}
           {showPhotoOption && (
             <button
               type="button"

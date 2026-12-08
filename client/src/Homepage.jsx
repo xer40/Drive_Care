@@ -31,6 +31,7 @@ import { authFetch, getToken, getTokenPayload, isLoggedIn } from './auth.js';
 import { uploadVehiclePhoto } from './cloudinary.js';
 import { VehiclePhoto, ChangePhotoButton } from './VehiclePhoto.jsx';
 import VehicleOptionsMenu from './Components/VehicleOptionsMenu.jsx';
+import { withPrimary } from './vehicleOrder.js';
 import LinkedText from './Components/LinkedText.jsx';
 import { formatResetTime, useSubscription } from './subscriptionContext.js';
 import './Homepage.css';
@@ -111,9 +112,16 @@ export default function Homepage() {
   // After a photo is changed, swap the updated vehicle into the list
   // A deleted car's maintenance records are deleted with it, so drop both from the page
   const handleVehicleDeleted = (vehicleId) => {
-    setVehicles((prev) => prev.filter((car) => car.id !== vehicleId));
+    // If the primary car was deleted, the next car (as the server orders them) becomes primary
+    setVehicles((prev) => {
+      const remaining = prev.filter((car) => car.id !== vehicleId);
+      return remaining[0]?.is_primary ? remaining : withPrimary(remaining);
+    });
     setMaintenanceRecords((prev) => prev.filter((record) => record.vehicleId !== vehicleId));
   };
+
+  // Show the chosen car first, as the primary one
+  const handleMadePrimary = (vehicleId) => setVehicles((prev) => withPrimary(prev, vehicleId));
 
   // After editing a car, also rename it in the recent maintenance list
   const handleVehicleEdited = (updated) => {
@@ -262,7 +270,8 @@ useEffect(() => {
           },
         });
         // trim isn't stored in the database yet, so it only lives on this page
-        setVehicles((prev) => [...prev, { ...data.vehicle, trim }]);
+        // A first car is the primary one
+        setVehicles((prev) => [...prev, { ...data.vehicle, trim, is_primary: prev.length === 0 }]);
         // The car now shows the uploaded Cloudinary photo, so the local preview isn't needed
         if (photoPreview) URL.revokeObjectURL(photoPreview);
       } else {
@@ -549,7 +558,12 @@ const formatServiceDate = (date) =>
                           <p className="dc-vehicle-trim">{vehicles[0].trim}</p>
                         </div>
                         {isLoggedIn() && vehicles[0].created_at && (
-                          <VehicleOptionsMenu vehicle={vehicles[0]} onUpdated={handleVehicleEdited} onDeleted={handleVehicleDeleted} />
+                          <VehicleOptionsMenu
+                            vehicle={vehicles[0]}
+                            onUpdated={handleVehicleEdited}
+                            onDeleted={handleVehicleDeleted}
+                            onMadePrimary={handleMadePrimary}
+                          />
                         )}
                       </div>
 
@@ -574,6 +588,7 @@ const formatServiceDate = (date) =>
                           vehicle={car}
                           onUpdated={handleVehicleEdited}
                           onDeleted={handleVehicleDeleted}
+                          onMadePrimary={handleMadePrimary}
                           className="dc-secondary-options"
                         />
                       )}
