@@ -10,7 +10,7 @@
  *
  * - `LinkedText({ text })`: input a post or comment's text; output the text with each URL as a link that opens
  *   in a new tab.
- * - `splitTrailingPunctuation(raw)` (private) -> `[url, trailing]`, so a period or closing bracket after a link
+ * - `splitTrailingPunctuation(raw)` (private) -> `{ url, trailing }`, so a period or closing bracket after a link
  *   isn't part of it.
  * - `toSafeHref(url)` (private) -> a full http(s) link, or null for anything else.
  *
