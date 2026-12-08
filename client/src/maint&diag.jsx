@@ -42,6 +42,7 @@ import { authFetch } from "./auth.js";
 import { formatResetTime, useSubscription } from "./subscriptionContext.js";
 import DiagnosticsChat from "./DiagnosticsChat.jsx";
 import { VehiclePhoto, ChangePhotoButton } from "./VehiclePhoto.jsx";
+import DeleteVehicleButton from "./Components/DeleteVehicleButton.jsx";
 
 // The API stores a record as { service_type, service_date, service_location, category, category_icon, ... }.
 // The page's tables and form use shorter names, so records are converted on the way in and out
@@ -225,6 +226,14 @@ function Maintenance() {
         setVehiclesLoaded(true);
       });
   }, []);
+
+  // After deleting a car, switch to the next one (its records were deleted with it on the server)
+  const handleVehicleDeleted = (vehicleId) => {
+    const remaining = vehicles.filter((v) => v.id !== vehicleId);
+    setVehicles(remaining);
+    setSelectedVehicleId(remaining[0]?.id ?? null);
+    if (remaining.length === 0) sessionStorage.removeItem("selectedVehicleId");
+  };
 
   // Remember the selected vehicle after refreshing
   useEffect(() => {
@@ -721,6 +730,12 @@ const saveScannedRecords = async (e) => {
                   </div>
 
                 </div>
+
+                {selectedVehicle && (
+                  <div className="vehicle-overview-actions">
+                    <DeleteVehicleButton vehicle={selectedVehicle} onDeleted={handleVehicleDeleted} />
+                  </div>
+                )}
 
               </div>
 

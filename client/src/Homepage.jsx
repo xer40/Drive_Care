@@ -30,6 +30,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { authFetch, getToken, getTokenPayload, isLoggedIn } from './auth.js';
 import { uploadVehiclePhoto } from './cloudinary.js';
 import { VehiclePhoto, ChangePhotoButton } from './VehiclePhoto.jsx';
+import DeleteVehicleButton from './Components/DeleteVehicleButton.jsx';
 import LinkedText from './Components/LinkedText.jsx';
 import { formatResetTime, useSubscription } from './subscriptionContext.js';
 import './Homepage.css';
@@ -108,6 +109,12 @@ export default function Homepage() {
   const fallbackImage = (car, index) => car?.imageUrl || defaultCarImages[index % defaultCarImages.length];
 
   // After a photo is changed, swap the updated vehicle into the list
+  // A deleted car's maintenance records are deleted with it, so drop both from the page
+  const handleVehicleDeleted = (vehicleId) => {
+    setVehicles((prev) => prev.filter((car) => car.id !== vehicleId));
+    setMaintenanceRecords((prev) => prev.filter((record) => record.vehicleId !== vehicleId));
+  };
+
   const handleVehicleUpdated = (updated) => {
     setVehicles((prev) => prev.map((car) => (car.id === updated.id ? { ...car, ...updated } : car)));
   };
@@ -533,6 +540,9 @@ const formatServiceDate = (date) =>
                           <h3>{vehicles[0].year} {vehicles[0].make} {vehicles[0].model}</h3>
                           <p className="dc-vehicle-trim">{vehicles[0].trim}</p>
                         </div>
+                        {isLoggedIn() && vehicles[0].created_at && (
+                          <DeleteVehicleButton vehicle={vehicles[0]} onDeleted={handleVehicleDeleted} />
+                        )}
                       </div>
 
                       <div className="dc-vehicle-tags">
@@ -558,6 +568,9 @@ const formatServiceDate = (date) =>
                         <span className="dc-vehicle-odometer-small">
                           🛣 {Number(car.current_mileage || 0).toLocaleString()} miles
                         </span>
+                        {isLoggedIn() && car.created_at && (
+                          <DeleteVehicleButton vehicle={car} onDeleted={handleVehicleDeleted} className="small" />
+                        )}
                       </div>
                     </div>
                   ))}
