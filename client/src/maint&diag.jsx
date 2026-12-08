@@ -42,7 +42,7 @@ import { authFetch } from "./auth.js";
 import { formatResetTime, useSubscription } from "./subscriptionContext.js";
 import DiagnosticsChat from "./DiagnosticsChat.jsx";
 import { VehiclePhoto, ChangePhotoButton } from "./VehiclePhoto.jsx";
-import DeleteVehicleButton from "./Components/DeleteVehicleButton.jsx";
+import VehicleOptionsMenu from "./Components/VehicleOptionsMenu.jsx";
 
 // The API stores a record as { service_type, service_date, service_location, category, category_icon, ... }.
 // The page's tables and form use shorter names, so records are converted on the way in and out
@@ -703,7 +703,15 @@ const saveScannedRecords = async (e) => {
                 <div className="vehicle-overview-heading">
                   <h2>{vehicleName || "No Vehicle Selected"}</h2>
                   {selectedVehicle && (
-                    <span className="vehicle-status">Active</span>
+                    <div className="vehicle-overview-heading-right">
+                      <span className="vehicle-status">Active</span>
+                      <VehicleOptionsMenu
+                        vehicle={selectedVehicle}
+                        onUpdated={(updated) => setVehicles((prev) => prev.map((v) => (v.id === updated.id ? updated : v)))}
+                        onDeleted={handleVehicleDeleted}
+                        showPhotoOption={false}
+                      />
+                    </div>
                   )}
                 </div>
 
@@ -730,12 +738,6 @@ const saveScannedRecords = async (e) => {
                   </div>
 
                 </div>
-
-                {selectedVehicle && (
-                  <div className="vehicle-overview-actions">
-                    <DeleteVehicleButton vehicle={selectedVehicle} onDeleted={handleVehicleDeleted} />
-                  </div>
-                )}
 
               </div>
 

@@ -1780,9 +1780,9 @@
 .service-info-close-button:hover {
   background: #1d4ed8;
 }
-/* Delete vehicle button under the overview details */
-.maintenance-page .vehicle-overview-actions {
+/* Active badge and the ••• vehicle menu, side by side */
+.maintenance-page .vehicle-overview-heading-right {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
+  align-items: center;
+  gap: 8px;
 }

@@ -30,7 +30,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { authFetch, getToken, getTokenPayload, isLoggedIn } from './auth.js';
 import { uploadVehiclePhoto } from './cloudinary.js';
 import { VehiclePhoto, ChangePhotoButton } from './VehiclePhoto.jsx';
-import DeleteVehicleButton from './Components/DeleteVehicleButton.jsx';
+import VehicleOptionsMenu from './Components/VehicleOptionsMenu.jsx';
 import LinkedText from './Components/LinkedText.jsx';
 import { formatResetTime, useSubscription } from './subscriptionContext.js';
 import './Homepage.css';
@@ -113,6 +113,14 @@ export default function Homepage() {
   const handleVehicleDeleted = (vehicleId) => {
     setVehicles((prev) => prev.filter((car) => car.id !== vehicleId));
     setMaintenanceRecords((prev) => prev.filter((record) => record.vehicleId !== vehicleId));
+  };
+
+  // After editing a car, also rename it in the recent maintenance list
+  const handleVehicleEdited = (updated) => {
+    handleVehicleUpdated(updated);
+    setMaintenanceRecords((prev) => prev.map((record) => (record.vehicleId === updated.id
+      ? { ...record, vehicleName: `${updated.year} ${updated.make} ${updated.model}` }
+      : record)));
   };
 
   const handleVehicleUpdated = (updated) => {
@@ -541,7 +549,7 @@ const formatServiceDate = (date) =>
                           <p className="dc-vehicle-trim">{vehicles[0].trim}</p>
                         </div>
                         {isLoggedIn() && vehicles[0].created_at && (
-                          <DeleteVehicleButton vehicle={vehicles[0]} onDeleted={handleVehicleDeleted} />
+                          <VehicleOptionsMenu vehicle={vehicles[0]} onUpdated={handleVehicleEdited} onDeleted={handleVehicleDeleted} />
                         )}
                       </div>
 
@@ -561,6 +569,14 @@ const formatServiceDate = (date) =>
                   {/* Secondary Vehicles */}
                   {vehicles.slice(1).map((car, i) => (
                     <div key={car.id} className="dc-vehicle-card secondary">
+                      {isLoggedIn() && car.created_at && (
+                        <VehicleOptionsMenu
+                          vehicle={car}
+                          onUpdated={handleVehicleEdited}
+                          onDeleted={handleVehicleDeleted}
+                          className="dc-secondary-options"
+                        />
+                      )}
                       <VehiclePhoto vehicle={car} width={160} height={120} fallback={fallbackImage(car, i + 1)} className="dc-small-thumb" />
                       <div className="dc-secondary-details">
                         <h4>{car.year} {car.make} {car.model}</h4>
@@ -568,9 +584,6 @@ const formatServiceDate = (date) =>
                         <span className="dc-vehicle-odometer-small">
                           🛣 {Number(car.current_mileage || 0).toLocaleString()} miles
                         </span>
-                        {isLoggedIn() && car.created_at && (
-                          <DeleteVehicleButton vehicle={car} onDeleted={handleVehicleDeleted} className="small" />
-                        )}
                       </div>
                     </div>
                   ))}

@@ -1,0 +1,210 @@
+/* "•••" menu and edit form for a vehicle (see Components/VehicleOptionsMenu.jsx), used on the homepage and the
+   maintenance page. The maintenance page styles every button blue, so each button rule also names
+   .maintenance-page to win there */
+
+.vehicle-options {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.vehicle-options-button,
+.maintenance-page .vehicle-options-button {
+  width: auto;
+  padding: 2px 10px;
+
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: 1px;
+
+  color: #64748b;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  cursor: pointer;
+}
+
+.vehicle-options-button:hover,
+.vehicle-options-button[aria-expanded="true"],
+.maintenance-page .vehicle-options-button:hover,
+.maintenance-page .vehicle-options-button[aria-expanded="true"] {
+  color: #0f172a;
+  background-color: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+/* The drop-down */
+.vehicle-options-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+
+  display: flex;
+  flex-direction: column;
+
+  min-width: 170px;
+  padding: 6px;
+
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.15);
+}
+
+.vehicle-options-menu button,
+.maintenance-page .vehicle-options-menu button {
+  width: 100%;
+  padding: 9px 12px;
+
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+
+  color: #1e293b;
+  background-color: transparent;
+  border: none;
+  border-radius: 7px;
+
+  cursor: pointer;
+}
+
+.vehicle-options-menu button:hover,
+.maintenance-page .vehicle-options-menu button:hover {
+  background-color: #f1f5f9;
+}
+
+.vehicle-options-menu button.danger,
+.maintenance-page .vehicle-options-menu button.danger {
+  color: #b91c1c;
+}
+
+.vehicle-options-menu button.danger:hover,
+.maintenance-page .vehicle-options-menu button.danger:hover {
+  background-color: #fef2f2;
+}
+
+/* The edit form */
+.vehicle-edit-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background-color: rgba(15, 23, 42, 0.55);
+}
+
+.vehicle-edit-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  width: 100%;
+  max-width: 480px;
+  padding: 24px;
+
+  text-align: left;
+
+  background-color: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+}
+
+.vehicle-edit-dialog h3 {
+  margin: 0;
+  font-size: 20px;
+  color: #0f172a;
+}
+
+.vehicle-edit-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.vehicle-edit-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.vehicle-edit-grid label.full {
+  grid-column: 1 / -1;
+}
+
+.vehicle-edit-grid input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+
+  font-size: 14px;
+  font-weight: 400;
+  color: #0f172a;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+}
+
+.vehicle-edit-grid input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.vehicle-edit-error {
+  margin: 0;
+  font-size: 14px;
+  color: #dc2626;
+}
+
+.vehicle-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.vehicle-edit-actions button,
+.maintenance-page .vehicle-edit-actions button {
+  width: auto;
+  padding: 10px 18px;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.vehicle-edit-actions .cancel,
+.maintenance-page .vehicle-edit-actions .cancel {
+  color: #334155;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+}
+
+.vehicle-edit-actions .save,
+.maintenance-page .vehicle-edit-actions .save {
+  color: #ffffff;
+  background-color: #2563eb;
+  border: 1px solid #2563eb;
+}
+
+.vehicle-edit-actions button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+@media (max-width: 520px) {
+  .vehicle-edit-grid {
+    grid-template-columns: 1fr;
+  }
+}

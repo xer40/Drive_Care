@@ -6,7 +6,7 @@ A full-stack web app for tracking your car's maintenance and getting help with c
 
 - **Accounts:** sign up, log in and log out. Passwords are hashed with bcrypt and never stored in plain text. The profile page changes your display name, email and password (after re-entering the current one).
 - **Logins with tokens:** signing up or logging in returns a JSON Web Token (JWT) that is valid for 1 hour, so new users are logged in straight away.
-- **Garage:** add and delete vehicles, with photos, and see each car's mileage, last service and spending on the homepage.
+- **Garage:** add vehicles, then edit, delete or add a photo to any of them from its ••• menu, and see each car's mileage, last service and spending on the homepage.
 - **Maintenance tracking:** log, edit and delete services. Each record is sorted into a category (Brakes, Tires, Oil & Fluids, ...) for the costs chart and the stats.
 - **AI invoice scanner:** upload a PDF or photo of a mechanic's invoice; the AI reads it and fills in one record per service, with tax and shop fees shared out by cost. You review everything before it's saved.
 - **AI diagnostic assistant:** diagnoses car problems with Google Gemini. It matches the symptoms against known problems for that year, make and model, uses the user's service history to rule out parts that were recently fixed, and flags overdue maintenance. It can look things up in the database while it works (older records, reminders, past conversations, community posts). Past conversations can be reopened from the chat history sidebar.
