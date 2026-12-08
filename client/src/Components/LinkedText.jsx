@@ -1,3 +1,29 @@
+/**
+ * Shows text with any web addresses in it turned into clickable links, for community posts, comments and the
+ * homepage feed.
+ *
+ * **Module name:** client/Components/LinkedText  
+ * **Programmer(s):** Shafayat Ahmed Khan Chowdhury  
+ * **Date:** 2026-12-07
+ *
+ * **Important functions (inputs -> outputs):**
+ *
+ * - `LinkedText({ text })`: input a post or comment's text; output the text with each URL as a link that opens
+ *   in a new tab.
+ * - `splitTrailingPunctuation(raw)` (private) -> `[url, trailing]`, so a period or closing bracket after a link
+ *   isn't part of it.
+ * - `toSafeHref(url)` (private) -> a full http(s) link, or null for anything else.
+ *
+ * **Algorithm / design choice:**
+ *
+ * A regular expression finds the URLs, and only http and https links are made clickable (with
+ * rel="noopener noreferrer"), so text in a post can't turn into a script link. The text is built as React
+ * elements, never as HTML.
+ *
+ * @module client/Components/LinkedText
+ * @author Shafayat Ahmed Khan Chowdhury
+ * @since 2026-12-07
+ */
 const URL_PATTERN = /(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi
 
 const countChar = (str, ch) => {
