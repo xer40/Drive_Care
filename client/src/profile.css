@@ -1,622 +1,235 @@
-body {
-
-    background-color: #F6F9FC;
-    padding-bottom: 200px;
-   
-
-
-}
-
-.header {
-    font-size: 36px;
-    margin-left: 100px;
-    font-family: inherit;
-    font-weight: 700;
-    color: #0f172a;
-    position: absolute;
-    top: 60px;
-
-}
-
-.subheader {
-    font-size: 20px;
-    margin-left: 100px;
-    font-family: inherit;
-    font-weight: 450;
-    position: absolute;
-    margin-top: 45px;
-
-}
-
-/*Top box*/
-
-
-.profile-section {
-
-
-    margin-top: 270px;
-    background-color: #fefdfd;
-    border-radius: 15px;
-    width: 860px;
-    height: 220px;
-    border: 1px solid #cbd5e1;
-    margin-left: 207px;
-    position: absolute;
-    
-   
-}
-
-
-
- .edit-profile-btn {
-    
-    display: flex;
-    background-color: #F4F6F9;
-    color: #161D2C;
-    align-items: center;
-    border: solid 2px #B8C2CF;
-    border-radius: 12px;
-    top: 30px;
-    right: 40px;
-    font-size: 18px;
-    font-family: inherit;
-    font-weight: 700;
-    cursor: pointer;
-    gap: 7px;
-    position: absolute;
-    padding: 14px 14px;
-}
-
-.edit-profile-icon {
-    width: 18px;
-    height: 18px;
-    color:#0E192D;
-    stroke-width: 3px;
-}
-
-.edit-profile-btn:hover {
-    background-color: #adb3bc;
-}
-
-.username {
-
-    position: absolute;
-    top: 87px;
-    left: 200px;
-    font-family: inherit;
-    font-size: 18px;
-    font-weight: 550;
-}
-
-.email-icon {
-  position: absolute;
-  top: 150px;
-  left: 220px;
-  width: 23px;
-  height: 23px;
-  stroke-width: 2px;
-}
-
-.location-icon {
-
-  position: absolute;
-  top: 152px;
-  left: 520px;
-  width: 23px;
-  height: 23px;
-  stroke-width: 2px;
-}
-
-.location {
-    position: absolute;
-    font-family: inherit;
-    font-size: 16px;
-    bottom: 30px;
-    padding-left: 549px; 
-}
-
-.pfp-section {
-
-    display: flex;
-    min-width: 100px;
-    height: 150px;
-    width: 150px;
-    display: flex;
-    background-color: #DBEAFE;
-    color:  #1d4ed8;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    font-size: 56px;
-    font-weight: 700;
-    margin-top: 30px;
-    margin-left: 30px;
-    border: 1.7px solid #cbd5e1;
-
-}
-
-.email-label {
-
-    position: absolute;
-    bottom: 47px;
-    left: 252px;
-    font-size: 15px;
-    font-family: inherit;
-    font-weight: 600;
-}
-
-.email {
-
-    position: absolute;
-    font-size: 17px;
-    padding-left: 252px;
-    bottom: 30px;
-    font-family: inherit;
-  
-
-}
-
-
-
-
-.location-label {
-
-    position: absolute;
-    bottom: 49px;
-    font-size: 15px;
-    font-family: inherit;
-    left: 549px;
-    font-weight: 600;
-
-}
-
-
-.topDisplay {
-
-    position: absolute;
-    padding-left: 200px;
-    top: 40px;
-    font-size: 30px;
-    font-family: inherit;
-    
-}
-
-
-
-
-/*Account Section*/
-
-
-.account-info {
-
-    
-    display: flex;
-    margin-top: 500px;
-    background-color: #fefdfd;
-    border-radius: 12px;
-    width: 860px;
-    height: 80px;
-    margin-left: 207px;
-    justify-content: flex-start;
-    position: absolute;
-    border: 1px solid #cbd5e1;
-
-   
-    
-
-}
-
-.account-info-header {
-
-    font-size: 20px;
-    font-family: inherit;
-    font-weight: 700;
-    margin-top: 10px;
-    margin-left: 40px;
-    position: absolute;
-
-}
-
-.account-info-subheader {
-
-    font-size: 15px;
-    font-family: inherit;
-    font-weight: 420;
-    margin-left: 40px;
-    margin-top: 37px;
-    position: absolute;
-
-
-}
-.account-info .profile-icon {
-
-    width: 40px;
-    height: 40px;
-    position: relative;
-    left: 20px;
-    top: 16px;
-    stroke-width: 1.62px;
-    
-
-}
-
-  .account-arrow { 
-
-    position: absolute;
-    width: 25px;
-    height: 25px;
-    justify-content: center;
-    background: transparent;
-    border: none;
-    color: #334155;
-    font-size: 25px;
-    top: 17px;
-    right: 20px;
-    cursor: pointer;
-    
-
-}
-
-.account-dropdown {
-
-    width: 860px;
-    height: 100px;
-    background-color:#E2E8F0; 
-    border-radius: 15px;
-    left: 207px;
-    position: relative;
-    top: 590px;
-    border: 1px solid #cbd5e1;
-    
-    
-}
-
-.change-email-btn {
+/* =========================================
+   PROFILE PAGE
+   Same look as the other pages: light page background, white cards with a light border and rounded corners,
+   a 32px title and blue primary buttons
+========================================= */
+
+.profile-page {
   display: flex;
-  width: 20px;
-  height: 20px;
-  border: none;
-  background-color: #eef2f7;
-  color: #1f2937;
-  cursor: pointer;
-  position: static;
-  margin-top: 3px;
+  flex-direction: column;
+  gap: 20px;
+
+  width: 100%;
+  max-width: 960px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 28px;
+
+  font-family: inherit;
+  color: #111827;
+  text-align: left;
+
+  /* Text boxes stay light even when the computer is in dark mode */
+  color-scheme: light;
 }
 
-.change-email-btn:hover {
-  background-color: #94A3B8;
+.profile-page button,
+.profile-page input {
+  font-family: inherit;
 }
 
-.email-sect {
-    position: absolute;
-    padding-left: 25px;
-    font-size: 17px;
-    font-family: inherit;
-    margin-top: 4px;
-    display: flex;
-    gap: 10px;
+/* Title */
+.profile-header h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  font-weight: 700;
+  color: #111827;
 }
 
-.password-sect {
-    position: absolute;
-    bottom: 40.5px;
-    padding-left: 25px;
-    font-size: 17px;
-    font-family: inherit;
-    display: flex;
-    
-    
+.profile-header p {
+  margin: 0;
+  font-size: 15px;
+  color: #64748b;
 }
 
-.changepass-btn {
-  display: flex;
-  width: 20px;
-  height: 20px;
-  border: none;
-  background-color: #eef2f7;
-  color: #1f2937;
-  cursor: pointer;
-  position: absolute;
-  left: 180px;
-  top: 2px;
-
-
-}
-
-.changepass-btn:hover {
-  background-color: #94A3B8;
-}
-
-.newpass {
-
-    position: absolute;
-    margin-top: 34px;
-    margin-left: 24px;
-    display: flex;
-    align-items: center;
-    flex-direction: row;
-    gap: 8px;
-
-
-}
-
-.newpass button {
-    font-family: inherit;
-    cursor: pointer;
-    font-size: 15px;
-}
-
-.newpass input {
-
-    font-family: inherit;
-}
-
-
-
-.cancel-btn:hover {
-    background-color: #e2e8f0;
-}
-
-.pass-editing {
-    
-    position: absolute;
-    margin-top: 30px;
-    margin-left: 24px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.name-change {
-
-    position: absolute;
-    margin-top: 60px;
-    margin-left: 25px;
-    font-size: 16px;
-    align-items: center;
-    display: flex;
-    gap: 12px;
-    font-family: inherit;
-}
-
-
-.change-name-btn {
-  display: flex;
-  width: 20px;
-  height: 20px;
-  border: none;
-  background-color: #eef2f7;
-  color: #1f2937;
-  cursor: pointer;
-  position: static;
- 
-
-}
-
-.change-name-btn:hover {
-  background-color: #94A3B8;
-  
-}
-
-
-
-
- 
-/*Privacy section*/
-
-
-.privacy {
-
-    display: flex;
-    margin-top: 10px;
-    background-color: #fefdfd;
-    border-radius: 12px;
-    width: 860px;
-    height: 80px;
-     border: 1px solid #cbd5e1;
-    margin-left: 207px;
-    position: absolute;
-    margin-top: 600px;
-
-}
-
- .shield-icon {
-
-    width: 40px;
-    height: 40px;
-    position: absolute;
-    left: 19px;
-    top: 17.5px;
-    stroke-width: 1.62px;
-
-
-}
-
-.privacy-header {
-
-    position: absolute;
-    font-size: 20px;
-    font-family: inherit;
-    font-weight: 700;
-    margin-top: 10px;
-    margin-left: 79px;
-}
-
-.privacy-subheader {
-
-    font-size: 15px;
-    font-family: inherit;
-    font-weight: 420;
-    margin-left: 79px;
-    margin-top: 37px;
-    position: absolute;
-
-}
-
-.privacy-dropdown {
-
-    width: 860px;
-    height: 70px;
-    background-color:#E2E8F0; 
-    border-radius: 15px;
-    left: 207px;
-    position: relative;
-    top: 690px;
-    font-family: inherit;
-    border: 1px solid #cbd5e1;
-    
-    
-}
-
-.privacy-arrow {
-
-    position: absolute;
-    width: 25px;
-    height: 25px;
-    justify-content: center;
-    background: transparent;
-    border: none;
-    color: #334155;
-    font-size: 26px;
-    top: 17px;
-    right: 20px;
-    cursor: pointer;
-
-}
-
-.privacy-sect {
-    position: absolute;
-    top: 10px;
-    left: 25px;
-    font-size: 16px;
-}
-
-.update {
-    position: absolute;
-    bottom: 10px;
-    padding-left: 25px;
-    font-size: 14px;
-    color: #1f2937;
-}
-
-.email-editing {
-    position: absolute;
-    top: 5px;
-    left: 25px;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
-
-.input-email {
-
-   font-family: inherit;
-   font-size: 16px;
-}
-
-.email-header {
-
-    font-family: inherit;
-    font-size: 16px;
-}
-
-.save-email {
-
-    cursor: pointer;
-    font-size: 12px;
-    border-radius: 3px;
-    padding: 5px 14px;
-    margin-left: 10px;
-    border: 1px solid #cbd5e1;
-}
-
-.cancel-btn {
-
-    padding: 5px 14px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    background-color: #f8fafc;
-    color: #1f2937;
-    cursor: pointer;
-    font-family: inherit;
-    width: 60px;
-    height: 22px;
-    align-items: center;
-    justify-content: center;
-    display: flex;
-    font-size: 15px;
-   
-    
-
-}
-
-.contbutton {
-
-    font-family: inherit; 
-    width: 65px;
-    height: 22px;
-     align-items: center;
-    justify-content: center;
-    display: flex;
-    font-size: 15px;
-    cursor: pointer;
-    
-}
-
-.name-edit {
-
-    position: absolute;
-    top: 60px;
-    left: 25px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-family: inherit;
-    font-size: 16.5px;
-}
-
-.cancel-display {
-
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 15px;
-}
-
-.confirm-display {
-
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 15px;
-
-}
-
-
-
-.membership-card {
-  width: 860px;
-  padding: 20px 24px;
-  border-radius: 14px;
-  border: 1px solid #cbd5e1;
+/* Cards */
+.profile-card {
   background-color: #ffffff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+/* Buttons */
+.profile-primary-btn,
+.profile-outline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  padding: 10px 18px;
+
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.profile-primary-btn {
+  color: #ffffff;
+  background-color: #2563eb;
+  border: 1px solid #2563eb;
+}
+
+.profile-primary-btn:hover {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.profile-outline-btn {
+  color: #334155;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+}
+
+.profile-outline-btn:hover {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.profile-outline-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.profile-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 34px;
+  padding: 0;
+
+  color: #64748b;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  cursor: pointer;
+}
+
+.profile-icon-btn:hover {
+  color: #2563eb;
+  background-color: #eff6ff;
+  border-color: #dbeafe;
+}
+
+.profile-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Who you are */
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+
+  padding: 28px;
+}
+
+.profile-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  width: 96px;
+  height: 96px;
+
+  font-size: 40px;
+  font-weight: 700;
+  color: #1d4ed8;
+  background-color: #dbeafe;
+  border-radius: 50%;
+}
+
+.profile-hero-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-hero-info h2 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.profile-username {
+  margin: 0 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.profile-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+}
+
+.profile-fact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.profile-fact svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: #64748b;
+}
+
+.profile-fact div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.profile-fact span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.profile-fact strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+  text-overflow: ellipsis;
+}
+
+.profile-hero > .profile-outline-btn {
+  align-self: flex-start;
+}
+
+/* AI plan */
+.membership-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  text-align: left;
-  position: absolute;
-  bottom: 575px;
-  margin-left: 207px;
+
+  padding: 20px 24px;
 }
 
 .membership-eyebrow {
   display: block;
+  margin-bottom: 4px;
+
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: #2563eb;
-  margin-bottom: 4px;
 }
 
 .membership-card-info h3 {
@@ -631,18 +244,182 @@ body {
   color: #64748b;
 }
 
-.membership-btn {
-  padding: 10px 16px;
-  border: none;
-  border-radius: 8px;
-  background-color: #2563eb;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
+/* Collapsible sections (Account Information, Privacy) */
+.profile-section {
+  overflow: hidden;
 }
 
-.membership-btn:hover {
-  background-color: #1d4ed8;
+.profile-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  width: 100%;
+  padding: 20px 24px;
+
+  text-align: left;
+  color: inherit;
+  background-color: transparent;
+  border: none;
+
+  cursor: pointer;
+}
+
+.profile-section-toggle:hover {
+  background-color: #f8fafc;
+}
+
+.profile-section-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  width: 44px;
+  height: 44px;
+
+  color: #2563eb;
+  background-color: #eff6ff;
+  border-radius: 12px;
+}
+
+.profile-section-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.profile-section-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-section-text strong {
+  font-size: 16px;
+  color: #111827;
+}
+
+.profile-section-text span {
+  font-size: 14px;
+  color: #64748b;
+}
+
+.profile-chevron {
+  font-size: 16px;
+  color: #64748b;
+  transition: transform 0.2s ease;
+}
+
+.profile-chevron.open {
+  transform: rotate(90deg);
+}
+
+.profile-section-body {
+  display: flex;
+  flex-direction: column;
+
+  padding: 4px 24px 16px;
+
+  border-top: 1px solid #e2e8f0;
+}
+
+/* One setting per row: label, value and a pencil button, or the edit form */
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  min-height: 56px;
+  padding: 10px 0;
+
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.profile-row:last-child {
+  border-bottom: none;
+}
+
+.profile-row-label {
+  flex-shrink: 0;
+  width: 140px;
+
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.profile-row-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+
+  font-size: 14px;
+  color: #111827;
+  text-overflow: ellipsis;
+}
+
+.profile-row-edit {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-row-edit input {
+  flex: 1 1 220px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+
+  font-size: 14px;
+  color: #111827;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+}
+
+.profile-row-edit input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.profile-row-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.profile-error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: #dc2626;
+}
+
+.profile-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+/* Small screens: stack the cards' contents */
+@media (max-width: 700px) {
+  .profile-page {
+    padding: 20px 16px;
+  }
+
+  .profile-hero,
+  .membership-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .profile-row {
+    flex-wrap: wrap;
+  }
+
+  .profile-row-label {
+    width: 100%;
+  }
 }
